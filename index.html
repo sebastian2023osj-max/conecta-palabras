@@ -4,15 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Conecta Palabras - Multijugador & Bots</title>
-  <!-- Librería gratuita PeerJS para multijugador P2P sin servidor -->
-  <scrasync functionipt src="https://unpkg.com"></script>
-  <style>async function loadDictionaries()
+  <script src="https://unpkg.com"></script>
+  <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
       --primary: #3b82f6;
       --primary-hover: #2563eb;
-      --accent: #8b5cf6;
+      --accenrequiredPrefix = data.prefix;
+        currentPlayer = data.currentPlayer;
+         data.lives;
+        if (data.word)t: #8b5cf6;
       --danger: #ef4444;
       --success: #22c55e;
       --text: #f8fafc;
@@ -39,18 +41,8 @@
       text-align: center;
     }
     h1 { margin-top: 0; font-size: 1.7rem; color: var(--primary); }
-    .menu-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.75rem;
-      margin-top: 1rem;
-    }
-    .bot-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.6rem;
-      margin-top: 0.75rem;
-    }
+    .menu-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin-top: 1rem; }
+    .bot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin-top: 0.75rem; }
     button {
       background: var(--primary);
       color: white;
@@ -63,18 +55,11 @@
       transition: 0.15s;
     }
     button:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.secondary { background: #334155; }
     button.secondary:hover { background: #475569; }
-    button.kitty {
-      background: linear-gradient(135deg, #ec4899, #8b5cf6);
-      grid-column: span 2;
-    }
-    .players {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      margin-bottom: 1.2rem;
-    }
+    button.kitty { background: linear-gradient(135deg, #ec4899, #8b5cf6); grid-column: span 2; }
+    .players { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
     .player-card {
       flex: 1;
       background: #0f172a;
@@ -83,17 +68,9 @@
       border: 2px solid transparent;
       transition: 0.2s;
     }
-    .player-card.active {
-      border-color: var(--primary);
-      box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
-    }
+    .player-card.active { border-color: var(--primary); box-shadow: 0 0 15px rgba(59, 130, 246, 0.3); }
     .hearts { font-size: 1.3rem; margin-top: 0.25rem; }
-    .status-box {
-      background: #0f172a;
-      padding: 1.1rem;
-      border-radius: 0.75rem;
-      margin-bottom: 1.2rem;
-    }
+    .status-box { background: #0f172a; padding: 1.1rem; border-radius: 0.75rem; margin-bottom: 1.2rem; }
     .target-prefix {
       font-size: 2.4rem;
       font-weight: 800;
@@ -111,12 +88,7 @@
       font-size: 0.85rem;
       font-weight: 600;
     }
-    .letter-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.75rem;
-      margin-top: 1rem;
-    }
+    .letter-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-top: 1rem; }
     input[type="text"] {
       width: 100%;
       padding: 0.85rem;
@@ -130,29 +102,12 @@
       margin-bottom: 0.75rem;
     }
     input[type="text"]:focus { outline: none; border-color: var(--primary); }
-    .timer-bar {
-      height: 8px;
-      background: #334155;
-      border-radius: 4px;
-      overflow: hidden;
-      margin-bottom: 1rem;
-    }
-    .timer-fill {
-      height: 100%;
-      background: var(--primary);
-      width: 100%;
-      transition: width 0.1s linear;
-    }
+    .timer-bar { height: 8px; background: #334155; border-radius: 4px; overflow: hidden; margin-bottom: 1rem; }
+    .timer-fill { height: 100%; background: var(--primary); width: 100%; transition: width 0.1s linear; }
     .msg { min-height: 1.4rem; font-size: 0.95rem; margin-top: 0.5rem; }
     .msg.error { color: var(--danger); }
     .msg.info { color: var(--muted); }
-    .history {
-      margin-top: 1.2rem;
-      font-size: 0.85rem;
-      color: var(--muted);
-      max-height: 75px;
-      overflow-y: auto;
-    }
+    .history { margin-top: 1.2rem; font-size: 0.85rem; color: var(--muted); max-height: 75px; overflow-y: auto; }
     .room-code {
       font-size: 2rem;
       font-weight: 800;
@@ -171,14 +126,10 @@
 <div class="container">
   <h1>🔗 Conecta Palabras</h1>
 
-  <!-- 1. Pantalla de Carga -->
-    <div id="loading-screen">
-    <p id="loading-text">Cargando diccionarios...</p>
-    <button class="secondary" style="margin-top: 1rem; font-size: 0.9rem;" onclick="finishLoading()">Jugar ahora (sin esperar)</button>
+  <div id="loading-screen">
+    <p>Cargando...</p>
   </div>
 
-
-  <!-- 2. Menú Principal -->
   <div id="menu-screen" class="hidden">
     <p style="color: var(--muted); font-size: 0.9rem;" id="dict-count">Diccionario listo</p>
     <div class="menu-grid">
@@ -188,7 +139,6 @@
     </div>
   </div>
 
-  <!-- 3. Selección de Bot -->
   <div id="bot-screen" class="hidden">
     <h3>Elige la dificultad del Bot</h3>
     <div class="bot-grid">
@@ -202,7 +152,6 @@
     <button class="secondary" style="width: 100%; margin-top: 1rem;" onclick="backToMenu()">Volver</button>
   </div>
 
-  <!-- 4. Menú Multijugador Online -->
   <div id="online-screen" class="hidden">
     <h3>Multijugador Online</h3>
     <div class="status-box">
@@ -222,7 +171,6 @@
     <button class="secondary" style="width: 100%;" onclick="backToMenu()">Volver</button>
   </div>
 
-  <!-- 5. Pantalla de Juego -->
   <div id="game-screen" class="hidden">
     <div class="players">
       <div id="p1-card" class="player-card active">
@@ -235,13 +183,11 @@
       </div>
     </div>
 
-    <!-- Fase 1: Elegir 1 de 4 letras -->
     <div id="pick-phase" class="status-box">
       <div id="pick-title">Elige una letra inicial</div>
       <div id="letter-options" class="letter-grid"></div>
     </div>
 
-    <!-- Fase 2: Escribir palabra -->
     <div id="play-phase" class="hidden">
       <div class="timer-bar"><div id="timer-fill" class="timer-fill"></div></div>
       <div class="status-box">
@@ -257,7 +203,6 @@
       <div id="feedback-msg" class="msg info"></div>
     </div>
 
-    <!-- Pantalla Fin de Juego -->
     <div id="gameover-phase" class="status-box hidden">
       <h2 id="winner-text">¡Jugador 1 Gana!</h2>
       <button onclick="restartCurrentMode()">Jugar de nuevo</button>
@@ -267,9 +212,8 @@
     <div class="history" id="history-box">Palabras usadas: Ninguna</div>
   </div>
 </div>
-
 <script>
-   const DICT_URLS = [
+  const DICT_URLS = [
     "https://raw.githubusercontent.com/fvillena/palabras-diccionario-rae-completo/master/diccionario-rae-completo.txt",
     "https://raw.githubusercontent.com/JorgeDuenasLerin/diccionario-espanol-txt/refs/heads/master/data/archive/2024-05-22/0_palabras_todas.txt"
   ];
@@ -280,142 +224,468 @@
   let wordsByFirstLetter = {};
   let usedWords = new Set();
 
-  let lives = [2, 2];
-  let currentPlayer = 0; // 0 = J1 (Local / Host), 1 = J2 (Local / Bot / Guest)
+  let lives= [2, 2];
+  let currentPlayer = 0;
   let requiredPrefix = "";
   let timerInterval = null;
   let timeLeft = TURN_SECONDS;
 
-  // Modos: 'local', 'bot', 'online'
   let gameMode = 'local';
   let botLevel = 'facil';
   let botTimeout = null;
 
-  // Variables Online (PeerJS)
   let peer = null;
   let conn = null;
-  let myOnlineIndex = 0; // 0 = Host, 1 = Guest
+  let myOnlineIndex = 0;
 
   const BOT_CONFIG = {
     facil:      { name: "🤖 Bot Fácil",      thinkMin: 3500, thinkMax: 6000, wpm: 25,  maxLen: 6,  failChance: 0.25 },
     medio:      { name: "🤖 Bot Medio",      thinkMin: 2500, thinkMax: 4500, wpm: 45,  maxLen: 8,  failChance: 0.15 },
     dificil:    { name: "🤖 Bot Difícil",    thinkMin: 1500, thinkMax: 3000, wpm: 70,  maxLen: 11, failChance: 0.08 },
-    desafiante: { name: "🤖 Bot Desafiante", thinkMin: 900,  thinkMax: 1800, wpm: 100, maxLen: 15, failChance: 0.03},
-extremo:    { name: "💀 Bot Extremo",    thinkMin: 400,  thinkMax: 900,  wpm: 135, maxLen: 30, failChance: 0.01 },
-kitty:      { name: "🐱 Kitty",          thinkMin: 150,  thinkMax: 350,  wpm: 220, maxLen: 99, failChance: 0.00 }
-};
-function normalizeWord(str) {
-return str
-.trim()
-.toUpperCase()
-.replace(/Á/g, "A")
-.replace(/É/g, "E")
-.replace(/Í/g, "I")
-.replace(/Ó/g, "O")
-.replace(/Ú/g, "U")
-.replace(/Ü/g, "U");
-}
-   let loadingFinished = false;
+    desafiante: { name: "🤖 Bot Desafiante", thinkMin: 900,  thinkMax: 1800, wpm: 100, maxLen: 15, failChance: 0.03 },
+    extremo:    { name: "💀 Bot Extremo",    thinkMin: 400,  thinkMax: 900,  wpm: 135, maxLen: 30, failChance: 0.01 },
+    kitty:      { name: "🐱 Kitty",          thinkMin: 150,  thinkMax: 350,  wpm: 220, maxLen: 99, failChance: 0.00 }
+  };
 
-  async function fetchWithTimeout(url, ms = 5000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
-    try {
-      const res = await fetch(url, { signal: controller.signal });
-      clearTimeout(timer);
-      return await res.text();
-    } catch (e) {
-      clearTimeout(timer);
-      return "";
-    }
+  function normalizeWord(str) {
+    return str.trim().toUpperCase()
+      .replace(/Á/g, "A").replace(/É/g, "E").replace(/Í/g, "I")
+      .replace(/Ó/g, "O").replace(/Ú/g, "U").replace(/Ü/g, "U");
   }
 
-  function finishLoading() {
-    if (loadingFinished) return;
-    loadingFinished = true;
-
-    if (dictionary.size === 0) {
-      ["ARBOL", "CASA", "PERRO", "GATO", "SOL", "LUNA", "MESA", "SILLA", "AMOR", "ROJO", "AGUA", "FUEGO", "TIERRA", "AIRE", "LIBRO", "LAPIZ", "CAMINO", "CIELO", "NUBE", "ESTRELLA"].forEach(w => dictionary.add(w));
-    }
-
-    wordsByFirstLetter = {};
-    for (const w of dictionary) {
-      const first = w[0];
-      if (!wordsByFirstLetter[first]) wordsByFirstLetter[first] = [];
-      wordsByFirstLetter[first].push(w);
-    }
-
-    document.getElementById("dict-count").textContent = `📚 ${dictionary.size.toLocaleString()} palabras cargadas`;
-    showScreen("menu-screen");
-  }
-  let isMenuShown = false;
-
-  function indexWords() {
-    wordsByFirstLetter = {};
-    for (const w of dictionary) {
-      const first = w[0];
-      if (!wordsByFirstLetter[first]) wordsByFirstLetter[first] = [];
-      wordsByFirstLetter[first].push(w);
-    }
-    const countEl = document.getElementById("dict-count");
-    if (countEl) {
-      countEl.textContent = `📚 ${dictionary.size.toLocaleString()} palabras disponibles`;
-    }
+  function addWordToDict(clean) {
+    if (clean.length < 2 || !/^[A-ZÑ]+$/.test(clean) || dictionary.has(clean)) return;
+    dictionary.add(clean);
+    const first = clean[0];
+    if (!wordsByFirstLetter[first]) wordsByFirstLetter[first] = [];
+    wordsByFirstLetter[first].push(clean);
   }
 
-  function finishLoading() {
-    if (dictionary.size === 0) {
-      ["ARBOL", "CASA", "PERRO", "GATO", "SOL", "LUNA", "MESA", "SILLA", "AMOR", "ROJO", "AGUA", "FUEGO", "TIERRA", "AIRE", "LIBRO", "CAMINO", "CIELO", "NUBE", "ESTRELLA", "MONTE", "RIO", "MAR", "FLOR", "HOJA", "VIENTO", "NOCHE", "DIA", "TIEMPO", "MANO", "OJOS", "PUERTA", "VENTANA", "PUEBLO", "CIUDAD", "MUNDO", "VIDA", "ARTE", "MUSICA", "JUEGO", "PALABRA"].forEach(w => dictionary.add(w));
-    }
-    indexWords();
-    if (!isMenuShown) {
-      isMenuShown = true;
-      showScreen("menu-screen");
-    }
+  function updateDictCount() {
+    const el = document.getElementById("dict-count");
+    if (el) el.textContent = `📚 ${dictionary.size.toLocaleString()} palabras disponibles`;
   }
 
   function processLinesAsync(lines) {
     return new Promise((resolve) => {
       let idx = 0;
-      const batchSize = 15000;
+      const batchSize = 12000;
       function nextBatch() {
         const end = Math.min(idx + batchSize, lines.length);
-        for (; idx < end; idx++) {
-          const clean = normalizeWord(lines[idx]);
-          if (clean.length >= 2 && /^[A-ZÑ]+$/.test(clean)) {
-            dictionary.add(clean);
-          }
-        }
-        indexWords();
-        if (idx < lines.length) {
-          setTimeout(nextBatch, 10);
-        } else {
-          resolve();
-        }
+        for (; idx < end; idx++) addWordToDict(normalizeWord(lines[idx]));
+        updateDictCount();
+        if (idx < lines.length) setTimeout(nextBatch, 20);
+        else resolve();
       }
       nextBatch();
     });
   }
 
   async function loadDictionaries() {
-    finishLoading();
+    ["ARBOL", "CASA", "PERRO", "GATO", "SOL", "LUNA", "MESA", "SILLA", "AMOR", "ROJO", "AGUA", "FUEGO", "TIERRA", "AIRE", "LIBRO", "CAMINO", "CIELO", "NUBE", "ESTRELLA", "MONTE", "RIO", "MAR", "FLOR", "HOJA", "VIENTO", "NOCHE", "DIA", "TIEMPO", "MANO", "OJOS", "PUERTA", "VENTANA", "PUEBLO", "CIUDAD", "MUNDO", "VIDA", "ARTE", "MUSICA", "JUEGO", "PALABRA"].forEach(addWordToDict);
+    updateDictCount();
+    showScreen("menu-screen");
 
     for (const url of DICT_URLS) {
       try {
         const res = await fetch(url);
         if (!res.ok) continue;
         const text = await res.text();
-        const lines = text.split(/\r?\n/);
-        await processLinesAsync(lines);
-      } catch (e) {
-        console.warn("Error cargando diccionario:", url);
-      }
+        await processLinesAsync(text.split(/\r?\n/));
+      } catch (e) {}
     }
   }
 
-  loadDictionaries();
+  function showScreen(id) {
+    ["loading-screen", "menu-screen", "bot-screen", "online-screen", "game-screen"].forEach(s => {
+      document.getElementById(s).classList.add("hidden");
+    });
+    document.getElementById(id).classList.remove("hidden");
+  }
+
+  function backToMenu() {
+    clearInterval(timerInterval);
+    clearTimeout(botTimeout);
+    if (peer) { peer.destroy(); peer = null; conn = null; }
+    showScreen("menu-screen");
+  }
+
+  function showBotMenu() { showScreen("bot-screen"); }
+  function showOnlineMenu() {
+    document.getElementById("host-info").classList.add("hidden");
+    document.getElementById("join-status").textContent = "";
+    showScreen("online-screen");
+  }
+
+  function startLocalGame() {
+    gameMode = 'local';
+    document.getElementById("p1-name").textContent = "Jugador 1";
+    document.getElementById("p2-name").textContent = "Jugador 2";
+    initMatch();
+  }
+
+  function startBotGame(level) {
+    gameMode = 'bot';
+    botLevel = level;
+    document.getElementById("p1-name").textContent = "Tú";
+    document.getElementById("p2-name").textContent = BOT_CONFIG[level].name;
+    initMatch();
+  }
+
+  function initMatch() {
+    lives = [2, 2]
+    usedWords.clear();
+    currentPlayer = 0;
+    updateHistory();
+    document.getElementById("gameover-phase").classList.add("hidden");
+    showScreen("game-screen");
+
+    if (gameMode === 'online') {
+      if (myOnlineIndex === 0) {
+        const letters = getFourRandomLetters();
+        sendOnline({ type: 'pick_phase', letters, lives, currentPlayer });
+        renderPickPhase(letters, "Tu turno: Elige una letra inicial", true);
+      } else {
+        renderPickPhase([], "Esperando que Jugador 1 elija letra...", false);
+      }
+    } else {
+      startPickPhase("Turno de Jugador 1: Elige una letra inicial");
+    }
+  }
+
+  function restartCurrentMode() {
+    if (gameMode === 'online') {
+      if (myOnlineIndex === 0) initMatch();
+    } else {
+      initMatch();
+    }
+  }
+
+  function generateRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  function createOnlineRoom() {
+    if (typeof Peer === 'undefined') { alert("Cargando red, intenta en 2 segundos."); return; }
+    if (peer) peer.destroy();
+    const code = generateRoomCode();
+    document.getElementById("host-info").classList.remove("hidden");
+    document.getElementById("my-room-code").textContent = code;
+    document.getElementById("host-status").textContent = "Conectando servidor...";
+
+    peer = new Peer("cp-duelo-" + code);
+    peer.on("open", () => {
+      document.getElementById("host-status").textContent = "Esperando que tu rival ingrese el código...";
+    });
+    peer.on("connection", (connection) => {
+      conn = connection;
+      myOnlineIndex = 0;
+      gameMode = 'online';
+      setupOnlineConnection();
+    });
+    peer.on("error", () => {
+      document.getElementById("host-status").textContent = "Error de red. Intenta de nuevo.";
+    });
+  }
+
+  function joinOnlineRoom() {
+    if (typeof Peer === 'undefined') { alert("Cargando red, intenta en 2 segundos."); return; }
+    const code = document.getElementById("join-code-input").value.trim().toUpperCase();
+    const status = document.getElementById("join-status");
+    if (code.length < 4) {
+      status.className = "msg error";
+      status.textContent = "Ingresa el código de 4 letras.";
+      return;
+    }
+    status.className = "msg info";
+    status.textContent = "Conectando a la sala...";
+
+    if (peer) peer.destroy();
+    peer = new Peer();
+    peer.on("open", () => {
+      conn = peer.connect("cp-duelo-" + code);
+      conn.on("open", () => {
+        myOnlineIndex = 1;
+        gameMode = 'online';
+        setupOnlineConnection();
+      });
+      conn.on("error", () => {
+        status.className = "msg error";
+        status.textContent = "No se encontró la sala.";
+      });
+    });
+  }
+
+  function setupOnlineConnection() {
+    document.getElementById("p1-name").textContent = myOnlineIndex === 0 ? "Tú (J1)" : "Rival (J1)";
+    document.getElementById("p2-name").textContent = myOnlineIndex === 1 ? "Tú (J2)" : "Rival (J2)";
+
+        conn.on("data", (data) => {
+      if (data.type === 'pick_phase') {
+        lives = data.lives || lives;
+        currentPlayer = data.currentPlayer ?? currentPlayer;
+        const canPick = (currentPlayer === myOnlineIndex);
+        renderPickPhase(data.letters, canPick ? "Tu turno: Elige una letra" : "Rival eligiendo letra...", canPick);
+      } else if (data.type === 'play_phase') {
+        requiredPrefix = data.prefix;
+        currentPlayer = data.currentPlayer;
+        lives = data.lives;
+        if (data.word) { usedWords.add(data.word); updateHistory(); }
+        startPlayPhase(data.label);
+      } else if (data.type === 'gameover') {
+        lives = data.lives;
+        updateUI();
+        endGame(data.winnerIdx);
+      }
+    });
+
+
+    conn.on("close", () => { alert("El otro jugador se desconectó."); backToMenu(); });
+
+    if (myOnlineIndex === 0) initMatch();
+    else {
+      usedWords.clear();
+      lives = [2, 2];
+      updateHistory();
+      document.getElementById("gameover-phase").classList.add("hidden");
+      showScreen("game-screen");
+    }
+  }
+
+  function sendOnline(payload) {
+    if (conn && conn.open) conn.send(payload);
+  }
+
+  function getFourRandomLetters() {
+    const chosen = new Set();
+    while (chosen.size < 4) {
+      const char = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+      if (wordsByFirstLetter[char] && wordsByFirstLetter[char].length > 0) chosen.add(char);
+    }
+    return Array.from(chosen);
+  }
+
+  function startPickPhase(titleText) {
+    clearInterval(timerInterval);
+    clearTimeout(botTimeout);
+    updateUI();
+
+    const letters = getFourRandomLetters();
+
+    if (gameMode === 'online') {
+      sendOnline({ type: 'pick_phase', letters, lives, currentPlayer });
+      const canPick = (currentPlayer === myOnlineIndex);
+      renderPickPhase(letters, canPick ? "Tu turno: Elige una letra" : "Rival eligiendo letra...", canPick);
+      return;
+    }
+
+    const isBotTurn = (gameMode === 'bot' && currentPlayer === 1);
+    renderPickPhase(letters, isBotTurn ? `${BOT_CONFIG[botLevel].name} está eligiendo letra...` : titleText, !isBotTurn);
+
+    if (isBotTurn) {
+      botTimeout = setTimeout(() => {
+        const pick = letters[Math.floor(Math.random() * letters.length)];
+        requiredPrefix = pick;
+        startPlayPhase(`Bot eligió "${pick}" (1 letra)`);
+      }, 1000);
+    }
+  }
+
+
+function renderPickPhase(letters, titleText, interactive) {
+updateUI();
+document.getElementById("pick-title").textContent = titleText;
+document.getElementById("pick-phase").classList.remove("hidden");
+document.getElementById("play-phase").classList.add("hidden");
+const optionsDiv = document.getElementById("letter-options");
+optionsDiv.innerHTML = "";
+letters.forEach(letter => {
+const btn = document.createElement("button");
+btn.textContent = letter;
+btn.disabled = !interactive;
+if (interactive) {
+btn.onclick = () => {
+requiredPrefix = letter;
+const label = `Letra "${letter}" elegida (1 letra)`;
+if (gameMode === 'online') {
+sendOnline({ type: 'play_phase', prefix: requiredPrefix, label, currentPlayer, lives });
+}
+startPlayPhase(label);
+};
+}
+optionsDiv.appendChild(btn);
+});
+}
+function startPlayPhase(ruleText) {
+clearTimeout(botTimeout);
+updateUI();
+document.getElementById("pick-phase").classList.add("hidden");
+document.getElementById("play-phase").classList.remove("hidden");
+document.getElementById("target-prefix").textContent = requiredPrefix;
+document.getElementById("rule-badge").textContent = ruleText;
+document.getElementById("feedback-msg").textContent = "";
+const input = document.getElementById("word-input");
+const submitBtn = document.getElementById("submit-btn");
+input.value = "";
+const isMyTurn =
+(gameMode === 'local') ||
+(gameMode === 'bot' && currentPlayer === 0) ||
+(gameMode === 'online' && currentPlayer === myOnlineIndex);
+input.disabled = !isMyTurn;
+submitBtn.disabled = !isMyTurn;
+if (isMyTurn) { input.placeholder = "Escribe aquí..."; input.focus(); }
+else { input.placeholder = gameMode === 'bot' ? "Turno del Bot..." : "Turno del rival..."; }
+startTimer();
+if (gameMode === 'bot' && currentPlayer === 1) runBotTurn();
+}
+function runBotTurn() {
+const cfg = BOT_CONFIG[botLevel];
+const firstChar = requiredPrefix[0];
+const pool = wordsByFirstLetter[firstChar] || [];
+let candidates = pool.filter(w => {
+if (!w.startsWith(requiredPrefix) || usedWords.has(w)) return false;
+if (botLevel === 'kitty') return w !== "GATO";
+return w.length <= cfg.maxLen;
+});
+if (candidates.length === 0 || Math.random() < cfg.failChance) {
+botTimeout = setTimeout(() => {
+if (currentPlayer === 1) {
+document.getElementById("feedback-msg").className = "msg error";
+document.getElementById("feedback-msg").textContent =
+(botLevel === 'kitty' && requiredPrefix === 'GATO')
+? "🐱 ¡Kitty no conoce la palabra GATO!"
+: `${cfg.name} no encontró palabra...`;
+}
+}, 1200);
+return;
+}
+const chosenWord = candidates[Math.floor(Math.random() * candidates.length)];
+const thinkMs = cfg.thinkMin + Math.random() * (cfg.thinkMax - cfg.thinkMin);
+const msPerChar = 60000 / (cfg.wpm * 5);
+const input = document.getElementById("word-input");
+botTimeout = setTimeout(() => {
+let charIdx = 0;
+const typeInterval = setInterval(() => {
+if (currentPlayer !== 1) { clearInterval(typeInterval); return; }
+charIdx++;
+input.value = chosenWord.slice(0, charIdx);
+if (charIdx >= chosenWord.length) {
+clearInterval(typeInterval);
+setTimeout(() => acceptWord(chosenWord), 120);
+}
+}, Math.max(25, msPerChar));
+}, thinkMs);
+}
+function startTimer() {
+clearInterval(timerInterval);
+timeLeft = TURN_SECONDS;
+const fill = document.getElementById("timer-fill");
+fill.style.width = "100%";
+timerInterval = setInterval(() => {
+timeLeft -= 0.1;
+fill.style.width = Math.max(0, (timeLeft / TURN_SECONDS) * 100) + "%";
+if (timeLeft <= 0) {
+clearInterval(timerInterval);
+if (gameMode !== 'online' || currentPlayer === myOnlineIndex) handleLifeLost();
+}
+}, 100);
+}
+function handleLifeLost() {
+clearTimeout(botTimeout);
+lives[currentPlayer]--;
+updateUI();
+if (lives[currentPlayer] <= 0) {
+const winnerIdx = currentPlayer === 0 ? 1 : 0;
+if (gameMode === 'online') sendOnline({ type: 'gameover', winnerIdx, lives });
+endGame(winnerIdx);
+} else {
+startPickPhase(`¡Tiempo agotado! Jugador ${currentPlayer + 1} perdió 1 vida. Elige nueva letra:`);
+}
+}
+function rollNextPrefix(word) {
+const rand = Math.random() * 100;
+let count = 1;
+if (rand <= 50) count = 1;
+else if (rand <= 75) count = 2;
+else if (rand <= 90) count = 3;
+else count = 4;
+count = Math.min(count, word.length);
+while (count > 1) {
+const candidate = word.slice(-count);
+const pool = wordsByFirstLetter[candidate[0]] || [];
+const exists = pool.some(w => w.startsWith(candidate) && !usedWords.has(w));
+if (exists) break;
+count--;
+}
+const suffix = word.slice(-count);
+const labels = {
+1: "50% • Última 1 letra",
+2: "25% • Últimas 2 letras",
+3: "15% • Últimas 3 letras",
+4: "10% • Últimas 4 letras"
+};
+return { prefix: suffix, label: labels[count] };
+}
+function acceptWord(word) {
+usedWords.add(word);
+updateHistory();
+const next = rollNextPrefix(word);
+requiredPrefix = next.prefix;
+currentPlayer = currentPlayer === 0 ? 1 : 0;
+if (gameMode === 'online') {
+sendOnline({ type: 'play_phase', word, prefix: requiredPrefix, label: next.label, currentPlayer, lives });
+}
+startPlayPhase(next.label);
+}
+document.getElementById("word-form").addEventListener("submit", (e) => {
+e.preventDefault();
+if (gameMode === 'bot' && currentPlayer === 1) return;
+if (gameMode === 'online' && currentPlayer !== myOnlineIndex) return;
+const input = document.getElementById("word-input");
+const msg = document.getElementById("feedback-msg");
+const word = normalizeWord(input.value);
+if (!word.startsWith(requiredPrefix)) {
+msg.className = "msg error";
+msg.textContent = `Debe empezar con "${requiredPrefix}"`;
+return;
+}
+if (usedWords.has(word)) {
+msg.className = "msg error";
+msg.textContent = "¡Esa palabra ya fue usada!";
+return;
+}
+if (!dictionary.has(word)) {
+msg.className = "msg error";
+msg.textContent = "Palabra no encontrada en el diccionario.";
+return;
+}
+acceptWord(word);
+});
+function updateUI() {
+document.getElementById("p1-hearts").textContent = "❤️".repeat(Math.max(0, lives[0])) + "🖤".repeat(Math.max(0, 2 - lives[0]));
+document.getElementById("p2-hearts").textContent = "❤️".repeat(Math.max(0, lives[1])) + "🖤".repeat(Math.max(0, 2 - lives[1]));
+document.getElementById("p1-card").classList.toggle("active", currentPlayer === 0);
+document.getElementById("p2-card").classList.toggle("active", currentPlayer === 1);
+}
+function updateHistory() {
+const arr = Array.from(usedWords).reverse();
+document.getElementById("history-box").textContent = arr.length
+? "Palabras usadas: " + arr.join(" → ")
+: "Palabras usadas: Ninguna";
+}
+function endGame(winnerIdx) {
+clearInterval(timerInterval);
+clearTimeout(botTimeout);
+document.getElementById("play-phase").classList.add("hidden");
+document.getElementById("pick-phase").classList.add("hidden");
+document.getElementById("gameover-phase").classList.remove("hidden");
+const winnerName = document.getElementById(winnerIdx === 0 ? "p1-name" : "p2-name").textContent;
+document.getElementById("winner-text").textContent = `🏆 ¡${winnerName} gana la partida!`;
+}
+loadDictionaries();
 </script>
 </body>
 </html>
-
-   
