@@ -6,7 +6,7 @@
   <title>Conecta Palabras - Multijugador & Bots</title>
   <!-- Librería gratuita PeerJS para multijugador P2P sin servidor -->
   <scrasync functionipt src="https://unpkg.com"></script>
-  <style>
+  <style>async function loadDictionaries()
     :root {
       --bg: #0f172a;
       --card: #1e293b;
@@ -348,446 +348,69 @@ return str
     document.getElementById("dict-count").textContent = `📚 ${dictionary.size.toLocaleString()} palabras cargadas`;
     showScreen("menu-screen");
   }
+  let isMenuShown = false;
+
+  function indexWords() {
+    wordsByFirstLetter = {};
+    for (const w of dictionary) {
+      const first = w[0];
+      if (!wordsByFirstLetter[first]) wordsByFirstLetter[first] = [];
+      wordsByFirstLetter[first].push(w);
+    }
+    const countEl = document.getElementById("dict-count");
+    if (countEl) {
+      countEl.textContent = `📚 ${dictionary.size.toLocaleString()} palabras disponibles`;
+    }
+  }
+
+  function finishLoading() {
+    if (dictionary.size === 0) {
+      ["ARBOL", "CASA", "PERRO", "GATO", "SOL", "LUNA", "MESA", "SILLA", "AMOR", "ROJO", "AGUA", "FUEGO", "TIERRA", "AIRE", "LIBRO", "CAMINO", "CIELO", "NUBE", "ESTRELLA", "MONTE", "RIO", "MAR", "FLOR", "HOJA", "VIENTO", "NOCHE", "DIA", "TIEMPO", "MANO", "OJOS", "PUERTA", "VENTANA", "PUEBLO", "CIUDAD", "MUNDO", "VIDA", "ARTE", "MUSICA", "JUEGO", "PALABRA"].forEach(w => dictionary.add(w));
+    }
+    indexWords();
+    if (!isMenuShown) {
+      isMenuShown = true;
+      showScreen("menu-screen");
+    }
+  }
+
+  function processLinesAsync(lines) {
+    return new Promise((resolve) => {
+      let idx = 0;
+      const batchSize = 15000;
+      function nextBatch() {
+        const end = Math.min(idx + batchSize, lines.length);
+        for (; idx < end; idx++) {
+          const clean = normalizeWord(lines[idx]);
+          if (clean.length >= 2 && /^[A-ZÑ]+$/.test(clean)) {
+            dictionary.add(clean);
+          }
+        }
+        indexWords();
+        if (idx < lines.length) {
+          setTimeout(nextBatch, 10);
+        } else {
+          resolve();
+        }
+      }
+      nextBatch();
+    });
+  }
 
   async function loadDictionaries() {
-    const results = await Promise.all(DICT_URLS.map(url => fetchWithTimeout(url, 6000)));
-    for (const text of results) {
-      if (!text) continue;
-      const lines = text.split(/\r?\n/);
-      for (let i = 0; i < lines.length; i++) {
-        const clean = normalizeWord(lines[i]);
-        if (clean.length >= 2 && /^[A-ZÑ]+$/.test(clean)) {
-          dictionary.add(clean);
-        }
-      }
-    }
     finishLoading();
-  }
 
-function showScreen(id) {
-["loading-screen", "menu-screen", "bot-screen", "online-screen", "game-screen"].forEach(s => {
-document.getElementById(s).classList.add("hidden");
-});
-document.getElementById(id).classList.remove("hidden");
-}
-function backToMenu() {
-clearInterval(timerInterval);
-clearTimeout(botTimeout);
-if (peer) { peer.destroy(); peer = null; conn = null; }
-showScreen("menu-screen");
-}
-function showBotMenu() { showScreen("bot-screen"); }
-function showOnlineMenu() {
-document.getElementById("host-info").classList.add("hidden");
-document.getElementById("join-status").textContent = "";
-showScreen("online-screen");
-}
-// --- INICIO DE MODOS ---
-function startLocalGame() {
-gameMode = 'local';
-document.getElementById("p1-name").textContent = "Jugador 1";
-document.getElementById("p2-name").textContent = "Jugador 2";
-initMatch();
-}
-function startBotGame(level) {
-gameMode = 'bot';
-botLevel = level;
-document.getElementById("p1-name").textContent = "Tú";
-document.getElementById("p2-name").textContent = BOT_CONFIG[level].name;
-initMatch();
-}
-function initMatch() {
-lives = [2, 2];
-usedWords.clear();
-currentPlayer = 0;
-updateHistory();
-document.getElementById("gameover-phase").classList.add("hidden");
-showScreen("game-screen");
-if (gameMode === 'online') {
-if (myOnlineIndex === 0) {
-const letters = getFourRandomLetters();
-sendOnline({ type: 'pick_phase', letters, title: "Turno de Jugador 1: Elige letra inicial" });
-(letters, "Tu turno: Elige una letra inicial", true);
-} else {
-renderPickPhase([], "Esperando que Jugador 1 elija letra...", false);
-}
-} else {
-startPickPhase("Turno de Jugador 1: Elige una letra inicial");
-}
-}
-function restartCurrentMode() {
-if (gameMode === 'online') {
-if (myOnlineIndex === 0) initMatch();
-} else {
-initMatch();
-}
-}
-// --- MULTIJUGADOR ONLINE (PEERJS) ---
-function generateRoomCode() {
-const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-let code = "";
-for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
-return code;
-}
-function createOnlineRoom() {
-if (peer) peer.destroy();
-const code = generateRoomCode();
-const peerId = "cp-duelo-" + code;
-document.getElementById("host-info").classList.remove("hidden");
-document.getElementById("my-room-code").textContent = code;
-document.getElementById("host-status").textContent = "Conectando servidor...";
-peer = new Peer(peerId);
-peer.on("open", () => {
-document.getElementById("host-status").textContent = "Esperando que tu rival ingrese el código...";
-});
-peer.on("connection", (connection) => {
-conn = connection;
-myOnlineIndex = 0;
-gameMode = 'online';
-setupOnlineConnection();
-});
-peer.on("error", (err) => {
-document.getElementById("host-status").textContent = "Error de red. Intenta de nuevo.";
-});
-}
-function joinOnlineRoom() {
-const code = document.getElementById("join-code-input").value.trim().toUpperCase();
-const status = document.getElementById("join-status");
-if (code.length < 4) {
-status.className = "msg error";
-status.textContent = "Ingresa el código de 4 letras.";
-return;
-}
-status.className = "msg info";
-status.textContent = "Conectando a la sala...";
-if (peer) peer.destroy();
-peer = new Peer();
-peer.on("open", () => {
-conn = peer.connect("cp-duelo-" + code);
-conn.on("open", () => {
-myOnlineIndex = 1;
-gameMode = 'online';
-setupOnlineConnection();
-});
-conn.on("error", () => {
-status.className = "msg error";
-status.textContent = "No se encontró la sala.";
-});
-});
-}
-function setupOnlineConnection() {
-document.getElementById("p1-name").textContent = myOnlineIndex === 0 ? "Tú (J1)" : "Rival (J1)";
-document.getElementById("p2-name").textContent = myOnlineIndex === 1 ? "Tú (J2)" : "Rival (J2)";
-conn.on("data", (data) => {
-if (data.type === 'pick_phase') {
-lives = data.lives || lives;
-currentPlayer = data.currentPlayer ?? currentPlayer;
-const canPick = (currentPlayer === myOnlineIndex);
-renderPickPhase(data.letters, canPick ? "Tu turno: Elige una letra" : "Rival eligiendo letra...", canPick);
-} else if (data.type === 'play_phase') {
-requiredPrefix = data.prefix;
-currentPlayer = data.currentPlayer;
-lives = data.lives;
-if (data.word) {
-usedWords.add(data.word);
-updateHistory();
-}
-startPlayPhase(data.label);
-} else if (data.type === 'gameover') {
-lives = data.lives;
-updateUI();
-endGame(data.winnerIdx);
-}
-});
-conn.on("close", () => {
-alert("El otro jugador se desconectó.");
-backToMenu();
-});
-if (myOnlineIndex === 0) {
-initMatch();
-} else {
-usedWords.clear();
-lives = [2, 2];
-updateHistory();
-document.getElementById("gameover-phase").classList.add("hidden");
-showScreen("game-screen");
-}
-}
-function sendOnline(payload) {
-if (conn && conn.open) conn.send(payload);
-}
-// --- LÓGICA DEL JUEGO ---
-function getFourRandomLetters() {
-const chosen = new Set();
-while (chosen.size < 4) {
-const char = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-if (wordsByFirstLetter[char] && wordsByFirstLetter[char].length > 5) {
-chosen.add(char);
-}
-}
-return Array.from(chosen);
-}
-function startPickPhase(titleText) {
-clearInterval(timerInterval);
-clearTimeout(botTimeout);
-updateUI();
-const letters = getFourRandomLetters();
-if (gameMode === 'online') {
-sendOnline({ type: 'pick_phase', letters, lives, currentPlayer });
-const canPick = (currentPlayer === myOnlineIndex);
-renderPickPhase(letters, canPick ? "Tu turno: Elige una letra" : "Rival eligiendo letra...", canPick);
-"Tu turno: Elige una letra" : "Rival eligiendo letra...", canPick);
-return;
-}
-const isBotTurn = (gameMode === 'bot' && currentPlayer === 1);
-renderPickPhase(letters, isBotTurn ? ${BOT_CONFIG[botLevel].name} está eligiendo letra... : titleText, !isBotTurn);
-if (isBotTurn) {
-botTimeout = setTimeout(() => {
-const pick = letters[Math.floor(Math.random() * letters.length)];
-requiredPrefix = pick;
-startPlayPhase(`Bot eligió "${pick}" (1 letra)`);
-}, 1000);
-}
-}
-function renderPickPhase(letters, titleText, interactive) {
-updateUI();
-document.getElementById("pick-title").textContent = titleText;
-document.getElementById("pick-phase").classList.remove("hidden");
-document.getElementById("play-phase").classList.add("hidden");
-const optionsDiv = document.getElementById("letter-options");
-optionsDiv.innerHTML = "";
-letters.forEach(letter => {
-const btn = document.createElement("button");
-btn.textContent = letter;
-btn.disabled = !interactive;
-if (interactive) {
-btn.onclick = () => {
-requiredPrefix = letter;
-const label = `Letra "${letter}" elegida (1 letra)`;
-if (gameMode === 'online') {
-sendOnline({ type: 'play_phase', prefix: requiredPrefix, label, currentPlayer, lives });
-}
-startPlayPhase(label);
-};
-}
-optionsDiv.appendChild(btn);
-});
-}
-function startPlayPhase(ruleText) {
-clearTimeout(botTimeout);
-updateUI();
-document.getElementById("pick-phase").classList.add("hidden");
-document.getElementById("play-phase").classList.remove("hidden");
-document.getElementById("target-prefix").textContent = requiredPrefix;
-document.getElementById("rule-badge").textContent = ruleText;
-document.getElementById("feedback-msg").textContent = "";
-const input = document.getElementById("word-input");
-const submitBtn = document.getElementById("submit-btn");
-input.value = "";
-const isMyTurn =
-(gameMode === 'local') ||
-(gameMode === 'bot' && currentPlayer === 0) ||
-(gameMode === 'online' && currentPlayer === myOnlineIndex);
-input.disabled = !isMyTurn;
-submitBtn.disabled = !isMyTurn;
-if (isMyTurn) {
-input.placeholder = "Escribe aquí...";
-input.focus();
-} else {
-input.placeholder = gameMode === 'bot' ? "Turno del Bot..." : "Turno del rival...";
-}
-startTimer();
-if (gameMode === 'bot' && currentPlayer === 1) {
-runBotTurn();
-}
-}
-// --- INTELIGENCIA ARTIFICIAL DE BOTS (INCLUYE KITTY) ---
-function runBotTurn() {
-const cfg = BOT_CONFIG[botLevel];
-const firstChar = requiredPrefix[0];
-const pool = wordsByFirstLetter[firstChar] || [];
-// Filtrar palabras válidas según nivel
-let candidates = pool.filter(w => {
-if (!w.startsWith(requiredPrefix) || usedWords.has(w)) return false;
-if (botLevel === 'kitty') {
-// Kitty sabe TODAS las palabras excepto "GATO"
-return w !== "GATO";
-}
-return w.length <= cfg.maxLen;
-});
-// Simular fallo humano en dificultades bajas
-if (candidates.length === 0 || Math.random() < cfg.failChance) {
-// El bot no encuentra palabra y deja correr el tiempo (o se rinde cerca del final)
-const waitTime = botLevel === 'kitty' ? (TURN_SECONDS * 1000) : Math.min(TURN_SECONDS * 1000, cfg.thinkMax + 2000);
-botTimeout = setTimeout(() => {
-if (currentPlayer === 1) {
-document.getElementById("feedback-msg").className = "msg error";
-document.getElementById("feedback-msg").textContent =
-(botLevel === 'kitty' && requiredPrefix === 'GATO')
-? "🐱 ¡Kitty no conoce la palabra GATO!"
-: `${cfg.name} no encontró palabra...`;
-}
-}, 1500);
-return;
-}
-// Elegir palabra (Kitty elige una al azar entre todas las posibles)
-const chosenWord = candidates[Math.floor(Math.random() * candidates.length)];
-// Calcular tiempo realista según WPM (1 palabra estándar = 5 caracteres)
-const thinkMs = cfg.thinkMin + Math.random() * (cfg.thinkMax - cfg.thinkMin);
-    const msPerChar = 60000 / (cfg.wpm * 5);
-    const typeMs = chosenWord.length * msPerChar;
-
-    const input = document.getElementById("word-input");
-    botTimeout = setTimeout(() => {
-      let charIdx = 0;
-      const typeInterval = setInterval(() => {
-        if (currentPlayer !== 1) { clearInterval(typeInterval); return; }
-        charIdx++;
-        input.value = chosenWord.slice(0, charIdx);
-        if (charIdx >= chosenWord.length) {
-          clearInterval(typeInterval);
-          setTimeout(() => acceptWord(chosenWord), 120);
-        }
-      }, Math.max(25, msPerChar));
-    }, thinkMs);
-  }
-
-  function startTimer() {
-    clearInterval(timerInterval);
-    timeLeft = TURN_SECONDS;
-    const fill = document.getElementById("timer-fill");
-    fill.style.width = "100%";
-
-    timerInterval = setInterval(() => {
-      timeLeft -= 0.1;
-      fill.style.width = Math.max(0, (timeLeft / TURN_SECONDS) * 100) + "%";
-      if (timeLeft <= 0) {
-        clearInterval(timerInterval);
-        if (gameMode !== 'online' || currentPlayer === myOnlineIndex) {
-          handleLifeLost();
-        }
+    for (const url of DICT_URLS) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const text = await res.text();
+        const lines = text.split(/\r?\n/);
+        await processLinesAsync(lines);
+      } catch (e) {
+        console.warn("Error cargando diccionario:", url);
       }
-    }, 100);
-  }
-
-  function handleLifeLost() {
-    clearTimeout(botTimeout);
-    lives[currentPlayer]--;
-    updateUI();
-
-    if (lives[currentPlayer] <= 0) {
-      const winnerIdx = currentPlayer === 0 ? 1 : 0;
-      if (gameMode === 'online') {
-        sendOnline({ type: 'gameover', winnerIdx, lives });
-      }
-      endGame(winnerIdx);
-    } else {
-      startPickPhase(`¡Tiempo agotado! Jugador ${currentPlayer + 1} perdió 1 vida. Elige nueva letra:`);
     }
-  }
-
-  function rollNextPrefix(word) {
-    const rand = Math.random() * 100;
-    let count = 1;
-    if (rand <= 50) count = 1;
-    else if (rand <= 75) count = 2;
-    else if (rand <= 90) count = 3;
-    else count = 4;
-
-    count = Math.min(count, word.length);
-
-    while (count > 1) {
-      const candidate = word.slice(-count);
-      const pool = wordsByFirstLetter[candidate[0]] || [];
-      const exists = pool.some(w => w.startsWith(candidate) && !usedWords.has(w));
-      if (exists) break;
-      count--;
-    }
-
-    const suffix = word.slice(-count);
-    const labels = {
-      1: "50% • Última 1 letra",
-      2: "25% • Últimas 2 letras",
-      3: "15% • Últimas 3 letras",
-      4: "10% • Últimas 4 letras"
-    };
-
-    return { prefix: suffix, label: labels[count] };
-  }
-
-  function acceptWord(word) {
-    usedWords.add(word);
-    updateHistory();
-
-    const next = rollNextPrefix(word);
-    requiredPrefix = next.prefix;
-    currentPlayer = currentPlayer === 0 ? 1 : 0;
-
-    if (gameMode === 'online') {
-      sendOnline({
-        type: 'play_phase',
-        word,
-        prefix: requiredPrefix,
-        label: next.label,
-        currentPlayer,
-        lives
-      });
-    }
-
-    startPlayPhase(next.label);
-  }
-
-  document.getElementById("word-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (gameMode === 'bot' && currentPlayer === 1) return;
-    if (gameMode === 'online' && currentPlayer !== myOnlineIndex) return;
-
-    const input = document.getElementById("word-input");
-    const msg = document.getElementById("feedback-msg");
-    const word = normalizeWord(input.value);
-
-    if (!word.startsWith(requiredPrefix)) {
-      msg.className = "msg error";
-      msg.textContent = `Debe empezar con "${requiredPrefix}"`;
-      return;
-    }
-    if (usedWords.has(word)) {
-      msg.className = "msg error";
-      msg.textContent = "¡Esa palabra ya fue usada!";
-      return;
-    }
-    if (!dictionary.has(word)) {
-      msg.className = "msg error";
-      msg.textContent = "Palabra no encontrada en el diccionario.";
-      return;
-    }
-
-    acceptWord(word);
-  });
-
-  function updateUI() {
-    document.getElementById("p1-hearts").textContent = "❤️".repeat(Math.max(0, lives[0])) + "🖤".repeat(Math.max(0, 2 - lives[0]));
-    document.getElementById("p2-hearts").textContent = "❤️".repeat(Math.max(0, lives[1])) + "🖤".repeat(Math.max(0, 2 - lives[1]));
-    document.getElementById("p1-card").classList.toggle("active", currentPlayer === 0);
-    document.getElementById("p2-card").classList.toggle("active", currentPlayer === 1);
-  }
-
-  function updateHistory() {
-    const arr = Array.from(usedWords).reverse();
-    document.getElementById("history-box").textContent = arr.length
-      ? "Palabras usadas: " + arr.join(" → ")
-      : "Palabras usadas: Ninguna";
-  }
-
-  function endGame(winnerIdx) {
-    clearInterval(timerInterval);
-    clearTimeout(botTimeout);
-    document.getElementById("play-phase").classList.add("hidden");
-    document.getElementById("pick-phase").classList.add("hidden");
-    document.getElementById("gameover-phase").classList.remove("hidden");
-
-    const winnerName = document.getElementById(winnerIdx === 0 ? "p1-name" : "p2-name").textContent;
-    document.getElementById("winner-text").textContent = `🏆 ¡${winnerName} gana la partida!`;
   }
 
   loadDictionaries();
@@ -795,3 +418,4 @@ const thinkMs = cfg.thinkMin + Math.random() * (cfg.thinkMax - cfg.thinkMin);
 </body>
 </html>
 
+   
