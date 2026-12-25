@@ -368,6 +368,20 @@
     return code;
   }
 
+  const stHost = ["stun", "l", "google", "com"].join(".");
+  const st1 = ["stun1", "l", "google", "com"].join(".");
+  const st2 = ["stun2", "l", "google", "com"].join(".");
+
+  const PEER_CONFIG = {
+    config: {
+      iceServers: [
+        { urls: "stun:" + stHost + ":19302" },
+        { urls: "stun:" + st1 + ":19302" },
+        { urls: "stun:" + st2 + ":19302" }
+      ]
+    }
+  };
+
   function createOnlineRoom() {
     if (typeof Peer === 'undefined') { alert("Cargando red, intenta en 2 segundos."); return; }
     if (peer) peer.destroy();
