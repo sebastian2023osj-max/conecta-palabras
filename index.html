@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="es">
-<healet peerd>
+<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Conecta Palabconst BOT_ras - Multijugador & Bots</title>
-  <script>
+  <title>Conecta Palabras - Multijugador & Bots</title>
+  <script src="bots.js"></script>
+  <scconst BOTript>
   (function() {
     var s = document.createElement('script');
     s.src = "https://" + ["unpkg", "com"].join(".") + "/mqtt@5.3.5/dist/mqtt.min.js";
@@ -146,6 +147,7 @@
       <button onclick="showBotMenu()">🤖 Jugar vs Bot</button>
       <button onclick="startLocalGame()">👥 2 Jugadores (Mismo dispositivo)</button>
       <button onclick="showOnlineMenu()" style="background: var(--accent);">🌐 Multijugador Online (Sala)</button>
+      <button onclick="window.location.href='archivo%20de%20bots.html'" style="background: #f59e0b; color: #0f172a;">🏛️ Archivo de Bots (Por Año)</button>
     </div>
   </div>
 
@@ -247,14 +249,7 @@
   let peer = null;
   let conn = null;
   let myOnlineIndex = 0;
-  const BOT_CONFIG = {
-    facil:      { name: "🤖 Bot Fácil",      elo: 800,  thinkMin: 3500, thinkMax: 6000, wpm: 25,  maxLen: 6,  failChance: 0.25 },
-    medio:      { name: "🤖 Bot Medio",      elo: 1100, thinkMin: 2500, thinkMax: 4500, wpm: 45,  maxLen: 8,  failChance: 0.15 },
-    dificil:    { name: "🤖 Bot Difícil",    elo: 1400, thinkMin: 1500, thinkMax: 3000, wpm: 70,  maxLen: 11, failChance: 0.08 },
-    desafiante: { name: "🤖 Bot Desafiante", elo: 1700, thinkMin: 900,  thinkMax: 1800, wpm: 100, maxLen: 15, failChance: 0.03 },
-    extremo:    { name: "💀 Bot Extremo",    elo: 2100, thinkMin: 400,  thinkMax: 900,  wpm: 135, maxLen: 30, failChance: 0.01 },
-    kitty:      { name: "🐱 Kitty",          elo: 2500, thinkMin: 150,  thinkMax: 350,  wpm: 220, maxLen: 99, failChance: 0.00 }
-  };
+    const BOT_CONFIG = ALL_BOTS;
 
   let playerElo = parseInt(localStorage.getItem("cp_elo")) || 1000;
 
@@ -357,6 +352,10 @@
     updateDictCount();
     showScreen("menu-screen");
     refreshEloUI();
+    const urlBot = new URLSearchParams(window.location.search).get("bot");
+    if (urlBot && BOT_CONFIG[urlBot]) {
+      startBotGame(urlBot);
+    }
 
     for (const url of DICT_URLS) {
       try {
