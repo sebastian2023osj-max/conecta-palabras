@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Conecta Palabras - Multijugador & Bots</title>
+  <tconst stitle>Conecta Palabras - Multijugador & Bots</title>
   <script src="bots.js"></script>
   <scconst BOTript>
   (function() {
@@ -439,45 +439,59 @@
     return code;
   }
 
-  const stHost = ["stun", "l", "google", "com"].join(".");
-  const st1 = ["stun1", "l", "google", "com"].join(".");
-  const st2 = ["stun2", "l", "google", "com"].join(".");
+    let mqttClient = null;
+  let roomTopic = "";
+  let myOnlineIndex = 0;
 
-  const PEER_CONFIG = {
-    config: {
-      iceServers: [
-        { urls: "stun:" + stHost + ":19302" },
-        { urls: "stun:" + st1 + ":19302" },
-        { urls: "stun:" + st2 + ":19302" }
-      ]
+  function closeMQTT() {
+    if (mqttClient) {
+      try { mqttClient.end(true); } catch (e) {}
+      mqttClient = null;
     }
-  };
+    roomTopic = "";
+  }
 
   function createOnlineRoom() {
-    if (typeof Peer === 'undefined') { alert("Cargando red, intenta en 2 segundos."); return; }
-    if (peer) peer.destroy();
+    if (typeof mqtt === 'undefined') { alert("Cargando red, intenta en 2 segundos."); return; }
+    closeMQTT();
     const code = generateRoomCode();
     document.getElementById("host-info").classList.remove("hidden");
     document.getElementById("my-room-code").textContent = code;
-    document.getElementById("host-status").textContent = "Conectando servidor...";
+    document.getElementById("host-status").textContent = "Conectando servidor MQTT...";
 
-    peer = new Peer("cp-duelo-" + code);
-    peer.on("open", () => {
-      document.getElementById("host-status").textContent = "Esperando que tu rival ingrese el código...";
+    myOnlineIndex = 0;
+    roomTopic = "sebastian2023osj-max/conecta-palabras/" + code;
+    const brokerUrl = "wss://" + ["broker", "hivemq", "com"].join(".") + ":8884/mqtt";
+    mqttClient = mqtt.connect(brokerUrl);
+
+    mqttClient.on("connect", () => {
+      mqttClient.subscribe(roomTopic, () => {
+        document.getElementById("host-status").textContent = "Esperando que tu rival ingrese el código...";
+      });
     });
-    peer.on("connection", (connection) => {
-      conn = connection;
-      myOnlineIndex = 0;
-      gameMode = 'online';
-      setupOnlineConnection();
+
+    mqttClient.on("message", (topic, msg) => {
+      if (topic !== roomTopic) return;
+      const data = JSON.parse(msg.toString());
+      if (data.sender === myOnlineIndex) return;
+
+      if (data.type === 'join') {
+        gameMode = 'online';
+        setupOnlineNames();
+        sendOnline({ type: 'start_ack' });
+        initMatch();
+      } else {
+        handleOnlinePacket(data);
+      }
     });
-    peer.on("error", () => {
+
+    mqttClient.on("error", () => {
       document.getElementById("host-status").textContent = "Error de red. Intenta de nuevo.";
     });
   }
 
   function joinOnlineRoom() {
-    if (typeof Peer === 'undefined') { alert("Cargando red, intenta en 2 segundos."); return; }
+    if (typeof mqtt === 'undefined') { alert("Cargando red, intenta en 2 segundos."); return; }
     const code = document.getElementById("join-code-input").value.trim().toUpperCase();
     const status = document.getElementById("join-status");
     if (code.length < 4) {
@@ -488,62 +502,76 @@
     status.className = "msg info";
     status.textContent = "Conectando a la sala...";
 
-    if (peer) peer.destroy();
-    peer = new Peer();
-    peer.on("open", () => {
-      conn = peer.connect("cp-duelo-" + code);
-      conn.on("open", () => {
-        myOnlineIndex = 1;
-        gameMode = 'online';
-        setupOnlineConnection();
-      });
-      conn.on("error", () => {
-        status.className = "msg error";
-        status.textContent = "No se encontró la sala.";
+    closeMQTT();
+    myOnlineIndex = 1;
+    roomTopic = "sebastian2023osj-max/conecta-palabras/" + code;
+    const brokerUrl = "wss://" + ["broker", "hivemq", "com"].join(".") + ":8884/mqtt";
+    mqttClient = mqtt.connect(brokerUrl);
+
+    mqttClient.on("connect", () => {
+      mqttClient.subscribe(roomTopic, () => {
+        sendOnline({ type: 'join' });
+        status.textContent = "Sala encontrada, entrando...";
       });
     });
-  }
 
-  function setupOnlineConnection() {
-    document.getElementById("p1-name").textContent = myOnlineIndex === 0 ? "Tú (J1)" : "Rival (J1)";
-    document.getElementById("p2-name").textContent = myOnlineIndex === 1 ? "Tú (J2)" : "Rival (J2)";
+    mqttClient.on("message", (topic, msg) => {
+      if (topic !== roomTopic) return;
+      const data = JSON.parse(msg.toString());
+      if (data.sender === myOnlineIndex) return;
 
-        conn.on("data", (data) => {
-      if (data.type === 'pick_phase') {
-        lives = data.lives || lives;
-        currentPlayer = data.currentPlayer ?? currentPlayer;
-        const canPick = (currentPlayer === myOnlineIndex);
-        renderPickPhase(data.letters, canPick ? "Tu turno: Elige una letra" : "Rival eligiendo letra...", canPick);
-      } else if (data.type === 'play_phase') {
-        requiredPrefix = data.prefix;
-        currentPlayer = data.currentPlayer;
-        lives = data.lives;
-        if (data.word) { usedWords.add(data.word); updateHistory(); }
-        startPlayPhase(data.label);
-      } else if (data.type === 'gameover') {
-        lives = data.lives;
-        updateUI();
-        endGame(data.winnerIdx);
+      if (data.type === 'start_ack') {
+        gameMode = 'online';
+        setupOnlineNames();
+        usedWords.clear();
+        lives = [2, 2]
+        updateHistory();
+        document.getElementById("gameover-phase").classList.add("hidden");
+        showScreen("game-screen");
+      } else {
+        handleOnlinePacket(data);
       }
     });
 
+    mqttClient.on("error", () => {
+      status.className = "msg error";
+      status.textContent = "Error al conectar con el servidor.";
+    });
+  }
 
-    conn.on("close", () => { alert("El otro jugador se desconectó."); backToMenu(); });
+  function setupOnlineNames() {
+    document.getElementById("p1-name").textContent = myOnlineIndex === 0 ? "Tú (J1)" : "Rival (J1)";
+    document.getElementById("p2-name").textContent = myOnlineIndex === 1 ? "Tú (J2)" : "Rival (J2)";
+  }
 
-    if (myOnlineIndex === 0) initMatch();
-    else {
-      usedWords.clear();
-      lives = [2, 2];
-      updateHistory();
-      document.getElementById("gameover-phase").classList.add("hidden");
-      showScreen("game-screen");
+  function handleOnlinePacket(data) {
+    if (data.type === 'pick_phase') {
+      lives = data.lives || lives;
+      currentPlayer = data.currentPlayer ?? currentPlayer;
+      const canPick = (currentPlayer === myOnlineIndex);
+      renderPickPhase(data.letters, canPick ? "Tu turno: Elige una letra" : "Rival eligiendo letra...", canPick);
+    } else if (data.type === 'play_phase') {
+      requiredPrefix = data.prefix;
+      currentPlayer = data.currentPlayer;
+      lives = data.lives;
+      if (data.word) { usedWords.add(data.word); updateHistory(); }
+      startPlayPhase(data.label);
+    } else if (data.type === 'gameover') {
+      lives = data.lives;
+      updateUI();
+      endGame(data.winnerIdx);
+    } else if (data.type === 'leave') {
+      alert("El otro jugador salió de la sala.");
+      backToMenu();
     }
   }
 
   function sendOnline(payload) {
-    if (conn && conn.open) conn.send(payload);
+    if (mqttClient && mqttClient.connected && roomTopic) {
+      payload.sender = myOnlineIndex;
+      mqttClient.publish(roomTopic, JSON.stringify(payload));
+    }
   }
-
   function getFourRandomLetters() {
     const chosen = new Set();
     while (chosen.size < 4) {
