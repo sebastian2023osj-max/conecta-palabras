@@ -722,7 +722,8 @@ msg.className = "msg error";
 msg.textContent = "¡Esa palabra ya fue usada!";
 return;
 }
-if (!dictionary.has(word)) {
+const customList = JSON.parse(localStorage.getItem("cp_custom_words") || "[]");
+if (!dictionary.has(word) && !customList.includes(word)) {
 msg.className = "msg error";
 msg.textContent = "Palabra no encontrada en el diccionario.";
 return;
