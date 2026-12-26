@@ -134,9 +134,13 @@
   </div>
   <div id="menu-screen" class="hidden">
     <p style="color: var(--muted); font-size: 0.9rem;" id="dict-count">Diccionario listo</p>
-    <div class="status-box" style="padding: 0.75rem; margin-bottom: 0.75rem;">
-      <div style="font-size: 0.85rem; color: var(--muted);">Tu Clasificación Elo</div>
-      <div id="elo-display" style="font-size: 1.5rem; font-weight: 800; color: #facc15;">1000 Elo • Novato</div>
+        <div class="status-box" style="padding: 0.85rem; margin-bottom: 0.75rem;">
+      <div style="font-size: 0.85rem; color: var(--muted);">Energía Acumulada</div>
+      <div id="lumen-bulbs" style="font-size: 1.4rem; margin: 0.25rem 0;">💡</div>
+      <div id="elo-display" style="font-size: 1.35rem; font-weight: 800; color: #facc15;">1000 Lumen • Doble Filamento</div>
+      <div style="height: 8px; background: #334155; border-radius: 99px; overflow: hidden; margin-top: 0.5rem;">
+        <div id="lumen-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #fde047); transition: width 0.3s;"></div>
+      </div>
     </div>
     <div class="menu-grid">
       <button onclick="showBotMenu()">🤖 Jugar vs Bot</button>
@@ -254,18 +258,35 @@
 
   let playerElo = parseInt(localStorage.getItem("cp_elo")) || 1000;
 
-  function getEloRank(elo) {
-    if (elo < 900) return "🌱 Aprendiz";
-    if (elo < 1200) return "🥉 Bronce";
-    if (elo < 1500) return "🥈 Plata";
-    if (elo < 1800) return "🥇 Oro";
-    if (elo < 2200) return "💎 Diamante";
-    return "👑 Gran Maestro";
+    function getEloRank(lm) {
+    if (lm < 500) return "🕯️ Chispa";
+    if (lm < 1000) return "✨ Incandescente";
+    if (lm < 1500) return "⚡ Doble Filamento";
+    if (lm < 2000) return "🔦 Faro Halógeno";
+    if (lm < 2500) return "🌟 Foco de Neón";
+    return "☀️ Supernova";
   }
 
   function refreshEloUI() {
-    const el = document.getElementById("elo-display");
-    if (el) el.textContent = `${playerElo} Elo • ${getEloRank(playerElo)}`;
+    const val = localStorage.getItem("cp_elo") || "1000";
+    const num = parseInt(val);
+    const display = document.getElementById("elo-display");
+    const bulbsEl = document.getElementById("lumen-bulbs");
+    const barEl = document.getElementById("lumen-bar");
+
+    if (isNaN(num)) {
+      if (display) display.textContent = `Lumen: ${val}`;
+      if (bulbsEl) bulbsEl.textContent = "💡✨";
+      if (barEl) barEl.style.width = "100%";
+      return;
+    }
+
+    const fullBulbs = Math.min(5, Math.floor(num / 500));
+    const progress = (num % 500) / 500 * 100;
+
+    if (bulbsEl) bulbsEl.textContent = "💡".repeat(Math.max(1, fullBulbs));
+    if (display) display.textContent = `${num} Lumen • ${getEloRank(num)}`;
+    if (barEl) barEl.style.width = `${num >= 2500 ? 100 : progress}%`;
   }
 
   function updateEloAfterMatch(didWin) {
@@ -288,7 +309,7 @@
     refreshEloUI();
 
     const sign = delta >= 0 ? "+" : "";
-    return ` (${sign}${delta} Elo → ${playerElo})`;
+    return ` (${sign}${delta} lm → ${playerElo} lm)`;
   }
 
 
