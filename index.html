@@ -24,7 +24,7 @@
       --muted: #94a3b8;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body {
+    bloadDicody {
       background-color: var(--bg);
       color: var(--text);
       margin: 0;
@@ -328,8 +328,13 @@
 
   async function loadDictionaries() {
     ["ARBOL", "CASA", "PERRO", "GATO", "SOL", "LUNA", "MESA", "SILLA", "AMOR", "ROJO", "AGUA", "FUEGO", "TIERRA", "AIRE", "LIBRO", "CAMINO", "CIELO", "NUBE", "ESTRELLA", "MONTE", "RIO", "MAR", "FLOR", "HOJA", "VIENTO", "NOCHE", "DIA", "TIEMPO", "MANO", "OJOS", "PUERTA", "VENTANA", "PUEBLO", "CIUDAD", "MUNDO", "VIDA", "ARTE", "MUSICA", "JUEGO", "PALABRA"].forEach(addWordToDict);
+
+    // Cargar palabras personalizadas guardadas desde la extensión
+    const customWords = JSON.parse(localStorage.getItem("cp_custom_words") || "[]");
+    customWords.forEach(addWordToDict);
+
     updateDictCount();
-        showScreen("menu-screen");
+    showScreen("menu-screen");
     refreshEloUI();
 
     for (const url of DICT_URLS) {
