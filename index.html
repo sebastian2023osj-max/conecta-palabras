@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <tconst stitle>Conecta Palabras - Multijugador & Bots</title>
+  <title>Conecta Palabras - Multijugador & Bots</title>
   <script src="bots.js"></script>
-  <scconst BOTript>
-  (function() {
-    var s = document.createElement('script');
-    s.src = "https://" + ["unpkg", "com"].join(".") + "/mqtt@5.3.5/dist/mqtt.min.js";
-    document.head.appendChild(s);
-  })();
-</script>
+  <script>
+    (function() {
+      var s = document.createElement('script');
+      s.src = "https://" + ["unpkg", "com"].join(".") + "/mqtt@5.3.5/dist/mqtt.min.js";
+      document.head.appendChild(s);
+    })();
+  </script>
   <style>
     :root {
       --bg: #0f172a;
@@ -246,9 +246,6 @@
   let botLevel = 'facil';
   let botTimeout = null;
 
-  let peer = null;
-  let conn = null;
-  let myOnlineIndex = 0;
     const BOT_CONFIG = ALL_BOTS;
 
   let playerElo = parseInt(localStorage.getItem("cp_elo")) || 1000;
