@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sugerencias y Contribuciones - Conecta Palabras</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --primary: #3b82f6; --accent: #10b981; --text: #f8fafc; --muted: #94a3b8; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 1.2rem; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 520px; background: var(--card); padding: 1.5rem; border-radius: 1rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); }
+    h1 { color: var(--primary); margin: 0 0 0.4rem 0; font-size: 1.55rem; text-align: center; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.9rem 0 0.35rem; font-weight: 600; }
+    select, input, textarea {
+      width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 2px solid #334155;
+      background: #0f172a; color: white; font-size: 0.95rem;
+    }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    button {
+      width: 100%; background: var(--accent); color: white; border: none; padding: 0.85rem;
+      font-size: 1rem; font-weight: bold; border-radius: 0.5rem; cursor: pointer; margin-top: 1.1rem;
+    }
+    button:hover { opacity: 0.9; }
+    .back-link { display: inline-block; margin-bottom: 1rem; color: #38bdf8; text-decoration: none; font-weight: bold; }
+    .note { font-size: 0.8rem; color: var(--muted); text-align: center; margin-top: 0.75rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="index.html" class="back-link">← Volver al Juego</a>
+  <h1>💡 Buzón de Sugerencias</h1>
+  <p style="color: var(--muted); text-align: center; font-size: 0.9rem; margin-top: 0;">Propón palabras nuevas, bots o mejoras para el juego</p>
+
+  <label>Tipo de contribución:</label>
+  <select id="sug-type" onchange="updatePlaceholder()">
+    <option value="Palabras Nuevas">📚 Agregar palabras al diccionario</option>
+    <option value="Nuevo Bot">🤖 Proponer un Bot de Temporada</option>
+    <option value="Idea / Bug">🛠️ Idea o reporte de error</option>
+  </select>
+
+  <label>Tu nombre o apodo (opcional):</label>
+  <input type="text" id="sug-author" placeholder="Ej: Gatito2026">
+
+  <label>Detalles de tu sugerencia:</label>
+  <textarea id="sug-content" rows="4" placeholder="Escribe las palabras separadas por comas..."></textarea>
+
+  <button onclick="sendSuggestion()">🚀 Enviar Sugerencia a GitHub</button>
+  <div class="note">Se abrirá tu propuesta lista en el repositorio oficial del juego para que el creador la revise.</div>
+</div>
+
+<script>
+  function updatePlaceholder() {
+    const type = document.getElementById("sug-type").value;
+    const area = document.getElementById("sug-content");
+    if (type === "Palabras Nuevas") {
+      area.placeholder = "Escribe las palabras separadas por comas (Ej: XOLOITZCUINTLE, OTOÑO)...";
+    } else if (type === "Nuevo Bot") {
+      area.placeholder = "Nombre del bot, Lumen (ej. 1800), velocidad WPM y descripción...";
+    } else {
+      area.placeholder = "Describe tu idea o el problema que encontraste...";
+    }
+  }
+
+  function sendSuggestion() {
+    const type = document.getElementById("sug-type").value;
+    const author = document.getElementById("sug-author").value.trim() || "Anónimo";
+    const content = document.getElementById("sug-content").value.trim();
+
+    if (!content) {
+      alert("Por favor escribe tu sugerencia antes de enviar.");
+      return;
+    }
+
+    const title = encodeURIComponent(`[${type}] Sugerencia de ${author}`);
+    const body = encodeURIComponent(`**Tipo:** ${type}\n**Enviado por:** ${author}\n\n**Contenido:**\n${content}`);
+    const repoUrl = `https://github.com{title}&body=${body}`;
+
+    window.open(repoUrl, "_blank");
+  }
+</script>
+</body>
+</html>
