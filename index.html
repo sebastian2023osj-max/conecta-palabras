@@ -134,7 +134,10 @@
     <p>Cargando...</p>
   </div>
    <div id="menu-screen" class="hidden">
-    <p style="color: var(--muted); font-size: 0.9rem;" id="dict-count">Diccionario listo</p>
+        <p style="color: var(--muted); font-size: 0.9rem;" id="dict-count">Diccionario listo</p>
+    <div style="display:flex; gap:0.5rem; margin-bottom:0.75rem;">
+      <input type="text" id="player-name-input" placeholder="TU NOMBRE (EJ. SEBASTIÁN)" maxlength="16" oninput="savePlayerName(this.value)" style="margin-bottom:0; font-size:1rem; padding:0.65rem; border-color:#3b82f6; text-transform:none;">
+    </div>
     <div class="status-box" style="padding: 0.85rem; margin-bottom: 0.75rem;">
       <div style="font-size: 0.85rem; color: var(--muted);">Energía Acumulada</div>
       <div id="lumen-bulbs" style="font-size: 1.4rem; margin: 0.25rem 0;">💡</div>
@@ -354,6 +357,7 @@
     customWords.forEach(addWordToDict);
 
     updateDictCount();
+    loadPlayerName();
     showScreen("menu-screen");
     refreshEloUI();
     const params = new URLSearchParams(window.location.search);
@@ -398,9 +402,23 @@
     showScreen("online-screen");
   }
 
+  function getPlayerName() {
+    const saved = (localStorage.getItem("cp_player_name") || "").trim();
+    return saved || "Jugador 1";
+  }
+
+  function loadPlayerName() {
+    const input = document.getElementById("player-name-input");
+    if (input) input.value = localStorage.getItem("cp_player_name") || "";
+  }
+
+  function savePlayerName(val) {
+    localStorage.setItem("cp_player_name", val.trim().slice(0, 16));
+  }
+
   function startLocalGame() {
     gameMode = 'local';
-    document.getElementById("p1-name").textContent = "Jugador 1";
+    document.getElementById("p1-name").textContent = getPlayerName();
     document.getElementById("p2-name").textContent = "Jugador 2";
     initMatch();
   }
@@ -408,11 +426,10 @@
   function startBotGame(level) {
     gameMode = 'bot';
     botLevel = level;
-    document.getElementById("p1-name").textContent = "Tú";
+    document.getElementById("p1-name").textContent = getPlayerName();
     document.getElementById("p2-name").textContent = BOT_CONFIG[level].name;
     initMatch();
   }
-
   function initMatch() {
     lives = [2, 2]
     usedWords.clear();
@@ -487,8 +504,9 @@
 
       if (data.type === 'join') {
         gameMode = 'online';
+        rivalName = data.name || "Rival (J2)";
         setupOnlineNames();
-        sendOnline({ type: 'start_ack' });
+        sendOnline({ type: 'start_ack', name: getPlayerName() });
         initMatch();
       } else {
         handleOnlinePacket(data);
@@ -520,7 +538,7 @@
 
     mqttClient.on("connect", () => {
       mqttClient.subscribe(roomTopic, () => {
-        sendOnline({ type: 'join' });
+        sendOnline({ type: 'join', name: getPlayerName() });
         status.textContent = "Sala encontrada, entrando...";
       });
     });
@@ -532,6 +550,7 @@
 
       if (data.type === 'start_ack') {
         gameMode = 'online';
+        rivalName = data.name || "Rival (J1)";
         setupOnlineNames();
         usedWords.clear();
         lives = [2, 2]
@@ -549,9 +568,12 @@
     });
   }
 
+  let rivalName = "Rival";
+
   function setupOnlineNames() {
-    document.getElementById("p1-name").textContent = myOnlineIndex === 0 ? "Tú (J1)" : "Rival (J1)";
-    document.getElementById("p2-name").textContent = myOnlineIndex === 1 ? "Tú (J2)" : "Rival (J2)";
+    const myName = getPlayerName();
+    document.getElementById("p1-name").textContent = myOnlineIndex === 0 ? myName : rivalName;
+    document.getElementById("p2-name").textContent = myOnlineIndex === 1 ? myName : rivalName;
   }
 
   function handleOnlinePacket(data) {
