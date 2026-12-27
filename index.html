@@ -346,7 +346,7 @@
   }
 
   async function loadDictionaries() {
-    ["ARBOL", "CASA", "PERRO", "GATO", "SOL", "LUNA", "MESA", "SILLA", "AMOR", "ROJO", "AGUA", "FUEGO", "TIERRA", "AIRE", "LIBRO", "CAMINO", "CIELO", "NUBE", "ESTRELLA", "MONTE", "RIO", "MAR", "FLOR", "HOJA", "VIENTO", "NOCHE", "DIA", "TIEMPO", "MANO", "OJOS", "PUERTA", "VENTANA", "PUEBLO", "CIUDAD", "MUNDO", "VIDA", "ARTE", "MUSICA", "JUEGO", "PALABRA"].forEach(addWordToDict);
+    ["ARBOL", "CASA", "PERRO", "GATO", "SOL", "LUNA", "MESA", "SILLA", "AMOR", "ROJO", "AGUA", "FUEGO", "TIERRA", "AIRE", "LIBRO", "CAMINO", "CIELO", "NUBE", "ESTRELLA", "MONTE", "RIO", "MAR", "FLOR", "HOJA", "VIENTO", "NOCHE", "DIA", "TIEMPO", "MANO", "OJOS", "PUERTA", "VENTANA", "PUEBLO", "CIUDAD", "MUNDO", "VIDA", "ARTE", "MUSICA", "JUEGO", "PALABRA", "AURICULOVENTRICULOSTOMIA", "AURICULOVENTRICULOSTOMIAS"].forEach(addWordToDict);
 
     // Cargar palabras personalizadas guardadas desde la extensión
     const customWords = JSON.parse(localStorage.getItem("cp_custom_words") || "[]");
