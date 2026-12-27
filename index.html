@@ -11,7 +11,7 @@
       s.src = "https://" + ["unpkg", "com"].join(".") + "/mqtt@5.3.5/dist/mqtt.min.js";
       document.head.appendChild(s);
     })();
-  </script>
+  </script>}
   <style>
     :root {
       --bg: #0f172a;
@@ -133,9 +133,9 @@
   <div id="loading-screen">
     <p>Cargando...</p>
   </div>
-  <div id="menu-screen" class="hidden">
+   <div id="menu-screen" class="hidden">
     <p style="color: var(--muted); font-size: 0.9rem;" id="dict-count">Diccionario listo</p>
-        <div class="status-box" style="padding: 0.85rem; margin-bottom: 0.75rem;">
+    <div class="status-box" style="padding: 0.85rem; margin-bottom: 0.75rem;">
       <div style="font-size: 0.85rem; color: var(--muted);">Energía Acumulada</div>
       <div id="lumen-bulbs" style="font-size: 1.4rem; margin: 0.25rem 0;">💡</div>
       <div id="elo-display" style="font-size: 1.35rem; font-weight: 800; color: #facc15;">1000 Lumen • Doble Filamento</div>
@@ -143,6 +143,12 @@
         <div id="lumen-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #fde047); transition: width 0.3s;"></div>
       </div>
     </div>
+
+    <label style="display:flex; align-items:center; justify-content:center; gap:8px; background:#1e293b; border:2px solid #8b5cf6; padding:0.65rem; border-radius:0.6rem; margin-bottom:0.75rem; cursor:pointer; font-weight:bold; color:#e2e8f0;">
+      <input type="checkbox" id="validator-toggle" onchange="toggleValidatorMode(this.checked)" style="width:18px; height:18px; accent-color:#8b5cf6;">
+      🧠 Modo Validador IA (15s + Palabras nuevas)
+    </label>
+
     <div class="menu-grid">
       <button onclick="showBotMenu()">🤖 Jugar vs Bot</button>
       <button onclick="startLocalGame()">👥 2 Jugadores (Mismo dispositivo)</button>
@@ -150,7 +156,6 @@
       <button onclick="window.location.href='archivo%20de%20bots.html'" style="background: #f59e0b; color: #0f172a;">🏛️ Archivo de Bots (Por Año)</button>
     </div>
   </div>
-
   <div id="bot-screen" class="hidden">
     <h3>Elige la dificultad del Bot</h3>
     <div class="bot-grid">
@@ -349,7 +354,13 @@
     updateDictCount();
     showScreen("menu-screen");
     refreshEloUI();
-    const urlBot = new URLSearchParams(window.location.search).get("bot");
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("val") === "1") {
+      isValidatorMode = true;
+      const cb = document.getElementById("validator-toggle");
+      if (cb) cb.checked = true;
+    }
+    const urlBot = params.get("bot");
     if (urlBot && BOT_CONFIG[urlBot]) {
       startBotGame(urlBot);
     }
@@ -750,30 +761,99 @@ sendOnline({ type: 'play_phase', word, prefix: requiredPrefix, label: next.label
 }
 startPlayPhase(next.label);
 }
-document.getElementById("word-form").addEventListener("submit", (e) => {
-e.preventDefault();
-if (gameMode === 'bot' && currentPlayer === 1) return;
-if (gameMode === 'online' && currentPlayer !== myOnlineIndex) return;
-const input = document.getElementById("word-input");
-const msg = document.getElementById("feedback-msg");
-const word = normalizeWord(input.value);
-if (!word.startsWith(requiredPrefix)) {
-msg.className = "msg error";
-msg.textContent = `Debe empezar con "${requiredPrefix}"`;
-return;
+let isValidatorMode = false;
+let isValidatingAI = false;
+
+function toggleValidatorMode(enabled) {
+  isValidatorMode = enabled;
 }
-if (usedWords.has(word)) {
-msg.className = "msg error";
-msg.textContent = "¡Esa palabra ya fue usada!";
-return;
+
+async function validateWordWithAI(word) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 6500);
+
+  try {
+    const prompt = encodeURIComponent(`Responde únicamente SI o NO. ¿Existe la palabra "${word}" en español (incluyendo verbos conjugados, plurales, tecnicismos o neologismos reales)?`);
+    const aiHost = ["text", "pollinations", "ai"].join(".");
+    const res = await fetch(`https://${aiHost}/${prompt}`, { signal: controller.signal });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const reply = (await res.text()).trim().toUpperCase();
+      return reply.startsWith("SI") || reply.startsWith("SÍ");
+    }
+  } catch (e) {
+    clearTimeout(timeoutId);
+  }
+
+  try {
+    const wikiHost = ["es", "wiktionary", "org"].join(".");
+    const wRes = await fetch(`https://${wikiHost}/w/api.php?action=query&titles=${encodeURIComponent(word.toLowerCase())}&format=json&origin=*`);
+    const wData = await wRes.json();
+    const pages = wData?.query?.pages || {};
+    return !pages["-1"];
+  } catch (e) {
+    return false;
+  }
 }
-const customList = JSON.parse(localStorage.getItem("cp_custom_words") || "[]");
-if (!dictionary.has(word) && !customList.includes(word)) {
-msg.className = "msg error";
-msg.textContent = "Palabra no encontrada en el diccionario.";
-return;
-}
-acceptWord(word);
+
+document.getElementById("word-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (isValidatingAI) return;
+  if (gameMode === 'bot' && currentPlayer === 1) return;
+  if (gameMode === 'online' && currentPlayer !== myOnlineIndex) return;
+
+  const input = document.getElementById("word-input");
+  const msg = document.getElementById("feedback-msg");
+  const word = normalizeWord(input.value);
+
+  if (!word.startsWith(requiredPrefix)) {
+    msg.className = "msg error";
+    msg.textContent = `Debe empezar con "${requiredPrefix}"`;
+    return;
+  }
+  if (usedWords.has(word)) {
+    msg.className = "msg error";
+    msg.textContent = "¡Esa palabra ya fue usada!";
+    return;
+  }
+
+  const customList = JSON.parse(localStorage.getItem("cp_custom_words") || "[]");
+  const inLocalDict = dictionary.has(word) || customList.includes(word);
+
+  if (!inLocalDict) {
+    if (!isValidatorMode) {
+      msg.className = "msg error";
+      msg.textContent = "Palabra no encontrada en el diccionario.";
+      return;
+    }
+
+    isValidatingAI = true;
+    clearInterval(timerInterval);
+    input.disabled = true;
+    document.getElementById("submit-btn").disabled = true;
+    msg.className = "msg info";
+    msg.textContent = "🧠 Consultando IA sobre la palabra...";
+
+    const isValidByAI = await validateWordWithAI(word);
+    isValidatingAI = false;
+
+    if (!isValidByAI) {
+      input.disabled = false;
+      document.getElementById("submit-btn").disabled = false;
+      input.focus();
+      msg.className = "msg error";
+      msg.textContent = `❌ La IA indica que "${word}" no es válida.`;
+      const savedTime = timeLeft;
+      startTimer();
+      timeLeft = savedTime;
+      return;
+    }
+
+    addWordToDict(word);
+  }
+
+  acceptWord(word);
 });
 function updateUI() {
 document.getElementById("p1-hearts").textContent = "❤️".repeat(Math.max(0, lives[0])) + "🖤".repeat(Math.max(0, 2 - lives[0]));

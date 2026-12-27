@@ -41,6 +41,11 @@
     <p style="color: var(--muted); margin: 0; font-size: 0.9rem;">Selecciona una temporada y desafía a cualquier bot</p>
   </header>
 
+  <label style="display:flex; align-items:center; justify-content:center; gap:8px; background:#1e293b; border:2px solid #8b5cf6; padding:0.65rem; border-radius:0.6rem; margin-bottom:1.1rem; cursor:pointer; font-weight:bold; color:#e2e8f0;">
+    <input type="checkbox" id="arch-validator" style="width:18px; height:18px; accent-color:#8b5cf6;">
+    🧠 Jugar con Modo Validador IA (15s + Palabras nuevas)
+  </label>
+
   <div id="year-tabs" class="tabs"></div>
   <div id="bot-list" class="bot-list"></div>
 </div>
@@ -74,7 +79,7 @@
           <div class="bot-meta">💡 ${b.elo} Lumen • ⚡ ~${b.wpm} WPM</div>
           <p class="bot-desc">${b.desc}</p>
         </div>
-        <a class="play-btn" href="index.html?bot=${id}">Jugar</a>
+        <a class="play-btn" href="index.html?bot=${id}" onclick="if(document.getElementById('arch-validator').checked){this.href+='&val=1';}">Jugar</a>
       `;
       listEl.appendChild(card);
     });
