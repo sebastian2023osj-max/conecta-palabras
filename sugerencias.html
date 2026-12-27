@@ -73,7 +73,7 @@
 
     const title = encodeURIComponent(`[${type}] Sugerencia de ${author}`);
     const body = encodeURIComponent(`**Tipo:** ${type}\n**Enviado por:** ${author}\n\n**Contenido:**\n${content}`);
-    const repoUrl = `https://github.com{title}&body=${body}`;
+    const repoUrl = "https://" + ["github", "com"].join(".") + `/sebastian2023osj-max/conecta-palabras/issues/new?title=${title}&body=${body}`;
 
     window.open(repoUrl, "_blank");
   }
