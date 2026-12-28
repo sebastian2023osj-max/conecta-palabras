@@ -11,7 +11,7 @@
       s.src = "https://" + ["unpkg", "com"].join(".") + "/mqtt@5.3.5/dist/mqtt.min.js";
       document.head.appendChild(s);
     })();
-  </script>}
+  </script>
   <style>
     :root {
       --bg: #0f172a;
@@ -400,7 +400,10 @@
   function backToMenu() {
     clearInterval(timerInterval);
     clearTimeout(botTimeout);
-    if (peer) { peer.destroy(); peer = null; conn = null; }
+    if (gameMode === 'online') {
+      sendOnline({ type: 'leave' });
+      closeMQTT();
+    }
     showScreen("menu-screen");
   }
 
@@ -748,16 +751,17 @@ if (gameMode !== 'online' || currentPlayer === myOnlineIndex) handleLifeLost();
 }, 100);
 }
 function handleLifeLost() {
-clearTimeout(botTimeout);
-lives[currentPlayer]--;
-updateUI();
-if (lives[currentPlayer] <= 0) {
-const winnerIdx = currentPlayer === 0 ? 1 : 0;
-if (gameMode === 'online') sendOnline({ type: 'gameover', winnerIdx, lives });
-endGame(winnerIdx);
-} else {
-startPickPhase(`¡Tiempo agotado! Jugador ${currentPlayer + 1} perdió 1 vida. Elige nueva letra:`);
-}
+  clearTimeout(botTimeout);
+  lives[currentPlayer]--;
+  updateUI();
+  if (lives[currentPlayer] <= 0) {
+    const winnerIdx = currentPlayer === 0 ? 1 : 0;
+    if (gameMode === 'online') sendOnline({ type: 'gameover', winnerIdx, lives });
+    endGame(winnerIdx);
+  } else {
+    const loserName = document.getElementById(currentPlayer === 0 ? "p1-name" : "p2-name").textContent;
+    startPickPhase(`¡Tiempo agotado! ${loserName} perdió 1 vida. Elige nueva letra:`);
+  }
 }
 function rollNextPrefix(word) {
 const rand = Math.random() * 100;
