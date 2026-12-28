@@ -688,11 +688,12 @@ const input = document.getElementById("word-input");
 const submitBtn = document.getElementById("submit-btn");
 input.value = "";
 const isMyTurn =
-(gameMode === 'local') ||
-(gameMode === 'bot' && currentPlayer === 0) ||
-(gameMode === 'online' && currentPlayer === myOnlineIndex);
+  (gameMode === 'local') ||
+  (gameMode === 'bot' && Number(currentPlayer) === 0) ||
+  (gameMode === 'online' && Number(currentPlayer) === Number(myOnlineIndex));
 input.disabled = !isMyTurn;
 submitBtn.disabled = !isMyTurn;
+if (isMyTurn) input.removeAttribute("disabled");
 if (isMyTurn) { input.placeholder = "Escribe aquí..."; input.focus(); }
 else { input.placeholder = gameMode === 'bot' ? "Turno del Bot..." : "Turno del rival..."; }
 startTimer();
