@@ -73,6 +73,13 @@
       transition: 0.2s;
     }
     .player-card.active { border-color: var(--primary); box-shadow: 0 0 15px rgba(59, 130, 246, 0.3); }
+.aura-yellow { box-shadow: 0 0 16px #facc15, inset 0 0 8px rgba(250, 204, 21, 0.45); border-color: #facc15 !important; }
+.aura-orange { box-shadow: 0 0 18px #f97316, inset 0 0 9px rgba(249, 115, 22, 0.5); border-color: #f97316 !important; }
+.aura-red { box-shadow: 0 0 20px #ef4444, inset 0 0 10px rgba(239, 68, 68, 0.55); border-color: #ef4444 !important; }
+.aura-pink { box-shadow: 0 0 22px #ec4899, inset 0 0 11px rgba(236, 72, 153, 0.6); border-color: #ec4899 !important; }
+.aura-purple { box-shadow: 0 0 24px #a855f7, inset 0 0 12px rgba(168, 85, 247, 0.65); border-color: #a855f7 !important; }
+.aura-blue { box-shadow: 0 0 26px #3b82f6, inset 0 0 14px rgba(59, 130, 246, 0.75); border-color: #3b82f6 !important; }
+.aura-white { box-shadow: 0 0 30px #ffffff, 0 0 14px #e2e8f0, inset 0 0 14px rgba(255, 255, 255, 0.8); border-color: #ffffff !important; }
     .hearts { font-size: 1.3rem; margin-top: 0.25rem; }
     .status-box { background: #0f172a; padding: 1.1rem; border-radius: 0.75rem; margin-bottom: 1.2rem; }
     .target-prefix {
@@ -268,6 +275,18 @@
   let timeLeft = TURN_SECONDS;
 let isFastMode = false;
 let turnCount = 0;
+let streaks = [0, 0];
+
+function getAuraClass(n) {
+  if (n >= 200) return "aura-white";
+  if (n >= 101) return "aura-blue";
+  if (n >= 51) return "aura-purple";
+  if (n >= 31) return "aura-pink";
+  if (n >= 16) return "aura-red";
+  if (n >= 11) return "aura-orange";
+  if (n >= 5) return "aura-yellow";
+  return "";
+}
 
 function getTurnSeconds() {
   if (!isFastMode) return TURN_SECONDS;
@@ -460,6 +479,7 @@ function getTurnSeconds() {
   }
   function initMatch() {
     turnCount = 0;
+streaks = [0, 0];
     lives = [2, 2]
     usedWords.clear();
     currentPlayer = 0;
@@ -772,6 +792,7 @@ function startTimer() {
 function handleLifeLost() {
   clearTimeout(botTimeout);
   lives[currentPlayer]--;
+streaks[currentPlayer] = 0;
   updateUI();
   if (lives[currentPlayer] <= 0) {
     const winnerIdx = currentPlayer === 0 ? 1 : 0;
@@ -808,6 +829,7 @@ return { prefix: suffix, label: labels[count] };
 }
 function acceptWord(word) {
 usedWords.add(word);
+streaks[currentPlayer]++;
 updateHistory();
 const next = rollNextPrefix(word);
 requiredPrefix = next.prefix;
@@ -913,10 +935,23 @@ document.getElementById("word-form").addEventListener("submit", async (e) => {
   acceptWord(word);
 });
 function updateUI() {
-document.getElementById("p1-hearts").textContent = "❤️".repeat(Math.max(0, lives[0])) + "🖤".repeat(Math.max(0, 2 - lives[0]));
-document.getElementById("p2-hearts").textContent = "❤️".repeat(Math.max(0, lives[1])) + "🖤".repeat(Math.max(0, 2 - lives[1]));
-document.getElementById("p1-card").classList.toggle("active", currentPlayer === 0);
-document.getElementById("p2-card").classList.toggle("active", currentPlayer === 1);
+  const c1 = document.getElementById("p1-card");
+  const c2 = document.getElementById("p2-card");
+  const auraClasses = ["aura-yellow","aura-orange","aura-red","aura-pink","aura-purple","aura-blue","aura-white"];
+
+  document.getElementById("p1-hearts").textContent = "❤️".repeat(Math.max(0, lives[0])) + "🖤".repeat(Math.max(0, 2 - lives[0]));
+  document.getElementById("p2-hearts").textContent = "❤️".repeat(Math.max(0, lives[1])) + "🖤".repeat(Math.max(0, 2 - lives[1]));
+
+  c1.classList.toggle("active", currentPlayer === 0);
+  c2.classList.toggle("active", currentPlayer === 1);
+
+  c1.classList.remove(...auraClasses);
+  c2.classList.remove(...auraClasses);
+
+  const a1 = getAuraClass(streaks[0]);
+  const a2 = getAuraClass(streaks[1]);
+  if (a1) c1.classList.add(a1);
+  if (a2) c2.classList.add(a2);
 }
 function updateHistory() {
 const arr = Array.from(usedWords).reverse();
