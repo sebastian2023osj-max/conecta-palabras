@@ -828,7 +828,8 @@ timerInterval = setInterval(() => {
     if (gameMode !== 'online' || currentPlayer === myOnlineIndex) handleLifeLost();
   }
 }, 100);
-function handleLifeLost() {
+}
+function handleLifeLost()
   clearTimeout(botTimeout);
   lives[currentPlayer]--;
 streaks[currentPlayer] = 0;
