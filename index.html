@@ -151,6 +151,10 @@
       <input type="checkbox" id="validator-toggle" onchange="toggleValidatorMode(this.checked)" style="width:18px; height:18px; accent-color:#8b5cf6;">
       🧠 Modo Validador IA (15s + Palabras nuevas)
     </label>
+<label style="display:flex; align-items:center; justify-content:center; gap:8px; background:#1e293b; border:2px solid #f59e0b; padding:0.65rem; border-radius:0.6rem; margin-bottom:0.75rem; cursor:pointer; font-weight:bold; color:#fde68a;">
+  <input type="checkbox" id="fast-mode-toggle" onchange="isFastMode = this.checked" style="width:18px; height:18px; accent-color:#f59e0b;">
+  ⚡ Modo Sé Rápido (15s → 10s → 7s → 5s)
+</label>
 
     <div class="menu-grid">
       <button onclick="showBotMenu()">🤖 Jugar vs Bot</button>
@@ -262,6 +266,16 @@
   let requiredPrefix = "";
   let timerInterval = null;
   let timeLeft = TURN_SECONDS;
+let isFastMode = false;
+let turnCount = 0;
+
+function getTurnSeconds() {
+  if (!isFastMode) return TURN_SECONDS;
+  if (turnCount <= 10) return 15;
+  if (turnCount <= 15) return 10;
+  if (turnCount <= 31) return 7;
+  return 5;
+}
 
   let gameMode = 'local';
   let botLevel = 'facil';
@@ -445,6 +459,7 @@
     initMatch();
   }
   function initMatch() {
+    turnCount = 0;
     lives = [2, 2]
     usedWords.clear();
     currentPlayer = 0;
@@ -740,18 +755,19 @@ setTimeout(() => acceptWord(chosenWord), 120);
 }, thinkMs);
 }
 function startTimer() {
-clearInterval(timerInterval);
-timeLeft = TURN_SECONDS;
-const fill = document.getElementById("timer-fill");
-fill.style.width = "100%";
-timerInterval = setInterval(() => {
-timeLeft -= 0.1;
-fill.style.width = Math.max(0, (timeLeft / TURN_SECONDS) * 100) + "%";
-if (timeLeft <= 0) {
-clearInterval(timerInterval);
-if (gameMode !== 'online' || currentPlayer === myOnlineIndex) handleLifeLost();
-}
-}, 100);
+  clearInterval(timerInterval);
+  const maxSec = getTurnSeconds();
+  timeLeft = maxSec;
+  const fill = document.getElementById("timer-fill");
+  fill.style.width = "100%";
+  timerInterval = setInterval(() => {
+    timeLeft -= 0.1;
+    fill.style.width = Math.max(0, (timeLeft / maxSec) * 100) + "%";
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      if (gameMode !== 'online' || currentPlayer === myOnlineIndex) handleLifeLost();
+    }
+  }, 100);
 }
 function handleLifeLost() {
   clearTimeout(botTimeout);
@@ -799,6 +815,7 @@ currentPlayer = currentPlayer === 0 ? 1 : 0;
 if (gameMode === 'online') {
 sendOnline({ type: 'play_phase', word, prefix: requiredPrefix, label: next.label, currentPlayer, lives });
 }
+turnCount++;
 startPlayPhase(next.label);
 }
 let isValidatorMode = false;
