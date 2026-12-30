@@ -211,6 +211,7 @@
       <div id="p2-card" class="player-card">
         <div id="p2-name">Jugador 2</div>
         <div id="p2-hearts" class="hearts">❤️❤️</div>
+      <div id="bot-quote" class="hidden" style="margin-top:0.4rem; font-size:0.78rem; color:#fde68a; background:rgba(15,23,42,0.85); border:1px solid #475569; border-radius:0.5rem; padding:0.25rem 0.45rem;"></div>
       </div>
     </div>
 
@@ -282,6 +283,24 @@ let streaks = [0, 0];
 let audioCtx = null;
 let lastTickSec = -1;
 let soundEnabled = true;
+const BOT_QUOTES = {
+  start: ["A ver qué traes.", "Listo para encadenar.", "No te confíes."],
+  hit: ["Demasiado fácil.", "Siguiente turno.", "Buena racha."],
+  miss: ["Ups, se me fue.", "No había salida...", "Te salvaste esta vez."],
+  kittyGato: ["🐱 ¿GATO? ¡Eso no existe!", "🐱 Error 404: GATO no encontrado."]
+};
+let botQuoteTimer = null;
+
+function sayBotQuote(type, customText = "") {
+  const el = document.getElementById("bot-quote");
+  if (!el || gameMode !== "bot") return;
+  const pool = BOT_QUOTES[type] || BOT_QUOTES.hit;
+  const text = customText || pool[Math.floor(Math.random() * pool.length)];
+  el.textContent = `💬 ${text}`;
+  el.classList.remove("hidden");
+  clearTimeout(botQuoteTimer);
+  botQuoteTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+}
 
 function playTickSound(urgent = false) {
   if (!soundEnabled) return;
@@ -458,6 +477,9 @@ function getTurnSeconds() {
   function backToMenu() {
     clearInterval(timerInterval);
     clearTimeout(botTimeout);
+clearTimeout(botQuoteTimer);
+const bq = document.getElementById("bot-quote");
+if (bq) bq.classList.add("hidden");
     if (gameMode === 'online') {
       sendOnline({ type: 'leave' });
       closeMQTT();
@@ -499,6 +521,7 @@ function getTurnSeconds() {
     document.getElementById("p1-name").textContent = getPlayerName();
     document.getElementById("p2-name").textContent = BOT_CONFIG[level].name;
     initMatch();
+    sayBotQuote("start");
   }
   function initMatch() {
     turnCount = 0;
@@ -776,6 +799,7 @@ document.getElementById("feedback-msg").textContent =
 (botLevel === 'kitty' && requiredPrefix === 'GATO')
 ? "🐱 ¡Kitty no conoce la palabra GATO!"
 : `${cfg.name} no encontró palabra...`;
+sayBotQuote(botLevel === 'kitty' && requiredPrefix === 'GATO' ? "kittyGato" : "miss");
 }
 }, 1200);
 return;
@@ -792,6 +816,7 @@ charIdx++;
 input.value = chosenWord.slice(0, charIdx);
 if (charIdx >= chosenWord.length) {
 clearInterval(typeInterval);
+sayBotQuote("hit");
 setTimeout(() => acceptWord(chosenWord), 120);
 }
 }, Math.max(25, msPerChar));
