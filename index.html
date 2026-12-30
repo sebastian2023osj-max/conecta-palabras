@@ -221,7 +221,11 @@
     </div>
 
     <div id="play-phase" class="hidden">
-      <div class="timer-bar"><div id="timer-fill" class="timer-fill"></div></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.9rem; font-weight:700; margin-bottom:0.35rem;">
+  <span style="color:var(--muted);">⏱️ Tiempo</span>
+  <span id="timer-text" style="color:#38bdf8;">15.0s</span>
+</div>
+<div class="timer-bar"><div id="timer-fill" class="timer-fill"></div></div>
       <div class="status-box">
         <div id="rule-badge" class="probability-badge">Inicio libre</div>
         <div style="font-size: 0.9rem; color: var(--muted); margin-top: 0.4rem;">Palabra que empiece con:</div>
@@ -276,6 +280,26 @@
 let isFastMode = false;
 let turnCount = 0;
 let streaks = [0, 0];
+let audioCtx = null;
+let lastTickSec = -1;
+let soundEnabled = true;
+
+function playTickSound(urgent = false) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = urgent ? "square" : "sine";
+    osc.frequency.value = urgent ? 920 : 560;
+    gain.gain.value = urgent ? 0.08 : 0.04;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.07);
+  } catch (e) {}
+}
 
 function getAuraClass(n) {
   if (n >= 200) return "aura-white";
@@ -776,19 +800,34 @@ setTimeout(() => acceptWord(chosenWord), 120);
 }
 function startTimer() {
   clearInterval(timerInterval);
-  const maxSec = getTurnSeconds();
-  timeLeft = maxSec;
-  const fill = document.getElementById("timer-fill");
-  fill.style.width = "100%";
-  timerInterval = setInterval(() => {
-    timeLeft -= 0.1;
-    fill.style.width = Math.max(0, (timeLeft / maxSec) * 100) + "%";
-    if (timeLeft <= 0) {
-      clearInterval(timerInterval);
-      if (gameMode !== 'online' || currentPlayer === myOnlineIndex) handleLifeLost();
-    }
-  }, 100);
-}
+ const maxSec = getTurnSeconds();
+timeLeft = maxSec;
+lastTickSec = Math.ceil(maxSec);
+const fill = document.getElementById("timer-fill");
+const timerText = document.getElementById("timer-text");
+fill.style.width = "100%";
+if (timerText) timerText.textContent = maxSec.toFixed(1) + "s";
+
+timerInterval = setInterval(() => {
+  timeLeft -= 0.1;
+  const clamped = Math.max(0, timeLeft);
+  fill.style.width = (clamped / maxSec) * 100 + "%";
+  if (timerText) {
+    timerText.textContent = clamped.toFixed(1) + "s";
+    timerText.style.color = clamped <= 3 ? "#ef4444" : clamped <= 6 ? "#facc15" : "#38bdf8";
+  }
+  const secNow = Math.ceil(clamped);
+  if (secNow !== lastTickSec && secNow > 0 && secNow <= 5) {
+    lastTickSec = secNow;
+    playTickSound(secNow <= 3);
+  }
+  if (timeLeft <= 0) {
+    clearInterval(timerInterval);
+    if (timerText) timerText.textContent = "0.0s";
+    playTickSound(true);
+    if (gameMode !== 'online' || currentPlayer === myOnlineIndex) handleLifeLost();
+  }
+}, 100);
 function handleLifeLost() {
   clearTimeout(botTimeout);
   lives[currentPlayer]--;
