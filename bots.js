@@ -32,9 +32,9 @@ ALL_BOTS.jirafales.name= "👨‍🏫profesor jirafales";
 ALL_BOTS.facil.avatar = "bots/facil.png";
 ALL_BOTS.medio.avatar = "bots/medio.png";
 ALL_BOTS.dificil.avatar = "bots/dificil.png";
-ALL_BOTS.desafiante.avatar = "⚡";
-ALL_BOTS.extremo.avatar = "💀";
-ALL_BOTS.kitty.avatar = "🐱";
+ALL_BOTS.desafiante.avatar = "bots/desafiante.png";
+ALL_BOTS.extremo.avatar = "bots/extremo.png";
+ALL_BOTS.kitty.avatar = "bots/kitty.png";
 
 ALL_BOTS.huevomorado.avatar = "🟣";
 ALL_BOTS.lagartito.avatar = "🦎";
