@@ -209,6 +209,7 @@
         <div id="p1-hearts" class="hearts">❤️❤️</div>
       </div>
       <div id="p2-card" class="player-card">
+<div id="p2-avatar" class="bot-avatar" style="display:flex;justify-content:center;margin-bottom:0.35rem;"></div>
         <div id="p2-name">Jugador 2</div>
         <div id="p2-hearts" class="hearts">❤️❤️</div>
       <div id="bot-quote" class="hidden" style="margin-top:0.4rem; font-size:0.78rem; color:#fde68a; background:rgba(15,23,42,0.85); border:1px solid #475569; border-radius:0.5rem; padding:0.25rem 0.45rem;"></div>
@@ -507,19 +508,42 @@ if (bq) bq.classList.add("hidden");
   function savePlayerName(val) {
     localStorage.setItem("cp_player_name", val.trim().slice(0, 16));
   }
-
   function startLocalGame() {
     gameMode = 'local';
     document.getElementById("p1-name").textContent = getPlayerName();
     document.getElementById("p2-name").textContent = "Jugador 2";
     initMatch();
+    const av = document.getElementById("p2-avatar");
+    if (av) av.innerHTML = "";
   }
 
+function setBotAvatar(src, name = "Bot") {
+  const box = document.getElementById("p2-avatar");
+  if (!box) return;
+  box.innerHTML = "";
+  if (!src) {
+    box.textContent = "🤖";
+    return;
+  }
+  const img = document.createElement("img");
+  img.src = src;
+  img.alt = name;
+  img.style.width = "56px";
+  img.style.height = "56px";
+  img.style.borderRadius = "50%";
+  img.style.objectFit = "cover";
+  img.onerror = () => {
+    box.textContent = "🤖";
+  };
+  box.appendChild(img);
+}
   function startBotGame(level) {
     gameMode = 'bot';
     botLevel = level;
     document.getElementById("p1-name").textContent = getPlayerName();
-    document.getElementById("p2-name").textContent = BOT_CONFIG[level].name;
+    document.getElementById("p2-name").textContent = ALL_BOTS[level].name;
+  setBotAvatar(ALL_BOTS[level].avatar, ALL_BOTS[level].name);
+setBotAvatar(ALL_BOTS[level].avatar, ALL_BOTS[level].name);
     initMatch();
     sayBotQuote("start");
   }
@@ -669,6 +693,8 @@ streaks = [0, 0];
     const myName = getPlayerName();
     document.getElementById("p1-name").textContent = myOnlineIndex === 0 ? myName : rivalName;
     document.getElementById("p2-name").textContent = myOnlineIndex === 1 ? myName : rivalName;
+  const av = document.getElementById("p2-avatar");
+  if (av) av.innerHTML = "";
   }
 
   function handleOnlinePacket(data) {
