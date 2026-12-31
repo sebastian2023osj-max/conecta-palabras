@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Conecta Palabras - Multijugador & Bots</title>
-  <script src="bots.js"></script>
+  <script src="bots.js">
   <script>
     (function() {
       var s = document.createElement('script');
@@ -25,7 +25,8 @@
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body {
-      background-color: var(--bg);
+     </script>
+ background-color: var(--bg);
       color: var(--text);
       margin: 0;
       display: flex;
@@ -233,10 +234,11 @@
         <div id="target-prefix" class="target-prefix">A</div>
       </div>
 
-      <form id="word-form">
+            <form id="word-form">
         <input type="text" id="word-input" placeholder="Escribe aquí..." autocomplete="off">
         <button type="submit" id="submit-btn" style="width: 100%;">Enviar Palabra</button>
       </form>
+      <div id="wpm-hud">WPM: -- | Prom: -- | CPS: --</div>
       <div id="feedback-msg" class="msg info"></div>
     </div>
 
@@ -1067,6 +1069,68 @@ document.getElementById("history-box").textContent = arr.length
 
     document.getElementById("winner-text").textContent = `🏆 ¡${winnerName} gana!${eloText}`;
   }
+
+    const gameWpm = {
+      startMs: null,
+      lastMs: null,
+      activeMs: 0,
+      lastWord: "",
+      ewma: null
+    };
+
+    const wpmInputEl = document.getElementById("word-input");
+    const wpmFormEl = document.getElementById("word-form");
+    const wpmHudEl = document.getElementById("wpm-hud");
+
+    function resetWpmTimer() {
+      gameWpm.startMs = null;
+      gameWpm.lastMs = null;
+      gameWpm.activeMs = 0;
+      gameWpm.lastWord = "";
+    }
+
+    wpmInputEl?.addEventListener("input", () => {
+      const val = (wpmInputEl.value || "").trim();
+      if (val) gameWpm.lastWord = val;
+    });
+
+    wpmInputEl?.addEventListener("keydown", (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.length !== 1 && e.key !== "Backspace") return;
+
+      const now = performance.now();
+      if (gameWpm.startMs === null) {
+        gameWpm.startMs = now;
+        gameWpm.lastMs = now;
+        return;
+      }
+
+      const gap = now - gameWpm.lastMs;
+      if (gap <= 1500) gameWpm.activeMs += gap;
+      gameWpm.lastMs = now;
+    });
+
+    wpmFormEl?.addEventListener("submit", () => {
+      const word = ((wpmInputEl?.value || "") || gameWpm.lastWord).trim();
+      if (!word || gameWpm.startMs === null) return;
+
+      const tailGap = performance.now() - (gameWpm.lastMs || gameWpm.startMs);
+      if (tailGap <= 1500) gameWpm.activeMs += tailGap;
+
+      const activeMs = Math.max(50, gameWpm.activeMs);
+      const chars = word.length;
+      const wpm = (chars * 12000) / activeMs;
+      const cps = chars / (activeMs / 1000);
+
+      gameWpm.ewma = gameWpm.ewma === null ? wpm : (gameWpm.ewma * 0.7) + (wpm * 0.3);
+
+      if (wpmHudEl) {
+        wpmHudEl.textContent = `WPM: ${wpm.toFixed(1)} | Prom: ${gameWpm.ewma.toFixed(1)} | CPS: ${cps.toFixed(2)}`;
+      }
+
+      resetWpmTimer();
+    });
+
 loadDictionaries();
 </script>
 </body>
