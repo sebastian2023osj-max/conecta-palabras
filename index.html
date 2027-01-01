@@ -1094,9 +1094,11 @@ document.getElementById("history-box").textContent = arr.length
       if (val) gameWpm.lastWord = val;
     });
 
-    wpmInputEl?.addEventListener("keydown", (e) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key.length !== 1 && e.key !== "Backspace") return;
+        const submitBtnEl = document.getElementById("submit-btn");
+
+    function touchWpmFromInput() {
+      const val = (wpmInputEl?.value || "").trim();
+      if (val) gameWpm.lastWord = val;
 
       const now = performance.now();
       if (gameWpm.startMs === null) {
@@ -1104,17 +1106,19 @@ document.getElementById("history-box").textContent = arr.length
         gameWpm.lastMs = now;
         return;
       }
-
       const gap = now - gameWpm.lastMs;
       if (gap <= 1500) gameWpm.activeMs += gap;
       gameWpm.lastMs = now;
-    });
+    }
 
-    wpmFormEl?.addEventListener("submit", () => {
+    function commitWpmSample() {
       const word = ((wpmInputEl?.value || "") || gameWpm.lastWord).trim();
-      if (!word || gameWpm.startMs === null) return;
+      if (!word) return;
 
-      const tailGap = performance.now() - (gameWpm.lastMs || gameWpm.startMs);
+      const now = performance.now();
+      if (gameWpm.startMs === null) gameWpm.startMs = now - 250;
+
+      const tailGap = now - (gameWpm.lastMs || gameWpm.startMs);
       if (tailGap <= 1500) gameWpm.activeMs += tailGap;
 
       const activeMs = Math.max(50, gameWpm.activeMs);
@@ -1127,9 +1131,12 @@ document.getElementById("history-box").textContent = arr.length
       if (wpmHudEl) {
         wpmHudEl.textContent = `WPM: ${wpm.toFixed(1)} | Prom: ${gameWpm.ewma.toFixed(1)} | CPS: ${cps.toFixed(2)}`;
       }
-
       resetWpmTimer();
-    });
+    }
+
+    wpmInputEl?.addEventListener("input", touchWpmFromInput);
+    wpmFormEl?.addEventListener("submit", commitWpmSample);
+    submitBtnEl?.addEventListener("click", () => setTimeout(commitWpmSample, 0));
 
 loadDictionaries();
 </script>
